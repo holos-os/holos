@@ -3,11 +3,12 @@ version: "3"
 output: prefixed
 
 vars:
-  # Each Go tool is pinned in a modfile under backend/tools. golangci-lint has
-  # its own so that its dependencies cannot change the others, or the reverse.
-  # Run these from backend/.
+  # Each Go tool is pinned in a modfile. golangci-lint and actionlint have their
+  # own so that their dependencies cannot change the others, or the reverse. Run
+  # these from backend/.
   TOOL: go tool -modfile=tools/tools.mod
   GOLANGCI_LINT: go tool -modfile=tools/golangci-lint.mod golangci-lint
+  ACTIONLINT: go tool -modfile=../.github/tools.mod actionlint
   COMPOSE: docker compose -f deploy/dev/compose.yaml
   IMAGE: ghcr.io/holos-os/holos
   # Protos must stay compatible with this branch.
@@ -70,6 +71,7 @@ tasks:
       - check:go:lint
       - check:go:test
       - check:web
+      - check:workflows
 
   check:gen:proto:
     internal: true
@@ -150,6 +152,15 @@ tasks:
       - pnpm lint
       - pnpm test
       - pnpm build
+
+  # ShellCheck and pyflakes are off because actionlint only uses them where they
+  # happen to be installed, and the result must be the same everywhere.
+  check:workflows:
+    internal: true
+    dir: backend
+    cmds:
+      - "{{.ACTIONLINT}} -shellcheck= -pyflakes="
+      - ../.github/scripts/image-tags_test.sh
 
   # Running
 

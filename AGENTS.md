@@ -43,6 +43,7 @@ web/src/gen/                  generated from protos
 web/src/routes/               pages, one file per route
 web/src/components/ui/        shadcn/ui components
 deploy/dev/                   services and settings for `task dev`
+.github/                      workflows, and the script that chooses image tags
 ```
 
 Dependencies point inwards: transport and pgdb know the domain, and the domain knows neither of them nor the generated code. The linter enforces this.
