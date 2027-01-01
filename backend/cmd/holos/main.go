@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 	"os"
-	_ "time/tzdata" // The container image has no time zone database.
+	_ "time/tzdata" // Time zones must work on hosts without a database of them.
 
 	"go.uber.org/fx"
 
