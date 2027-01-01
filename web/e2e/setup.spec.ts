@@ -1,0 +1,111 @@
+import {
+  authenticate,
+  expect,
+  expectAccessible,
+  expectTheme,
+  owner,
+  sessionCookie,
+  signIn,
+  test,
+} from "./test";
+
+// The value in deploy/dev/holos.env.
+const bootstrapToken = "holos-dev-only-bootstrap-token-0001";
+
+test.describe.configure({ mode: "serial" });
+
+test("a wrong bootstrap token is refused", async ({ page, context, consoleErrors }) => {
+  await page.goto("/calendar");
+  await expect(page).toHaveURL("/setup");
+  const token = page.getByLabel("Bootstrap token");
+  await token.fill("x".repeat(bootstrapToken.length));
+  await page.getByRole("button", { name: "Continue to sign in" }).click();
+
+  await expect(page.getByRole("alert")).toHaveText("That bootstrap token is not correct.");
+  await expect(token).toBeFocused();
+  await expect(page).toHaveURL("/setup");
+  expect(await context.cookies()).toEqual([]);
+
+  // Chromium logs every response that is an error.
+  await expect.poll(() => consoleErrors).toEqual([expect.stringContaining("403 (Forbidden)")]);
+  consoleErrors.length = 0;
+});
+
+test("setup can be interrupted and finished in another browser", async ({ page, openBrowser }) => {
+  await test.step("create the administrator", async () => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Set up Holos" })).toBeVisible();
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expectAccessible(page);
+    }
+    await page.getByLabel("Bootstrap token").fill(bootstrapToken);
+    await page.getByRole("button", { name: "Continue to sign in" }).click();
+    await authenticate(page, owner);
+  });
+
+  await test.step("choose the accent colour", async () => {
+    await expect(page.getByRole("heading", { name: "Choose an accent colour" })).toBeVisible();
+    await expect(page.getByText("Signed in as Olive Owner")).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Purple" })).toBeChecked();
+    await page.getByRole("radio", { name: "Green" }).click();
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expectAccessible(page);
+    }
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("heading", { name: "Set your preferences" })).toBeVisible();
+  });
+
+  const other = await openBrowser();
+  await test.step("resume without the token", async () => {
+    await page.context().close();
+    await other.goto("/");
+    await expect(other.getByText("Setting up Holos is not finished.")).toBeVisible();
+    await expect(other.getByLabel("Bootstrap token")).toBeHidden();
+    await signIn(other);
+    await expect(other.getByRole("heading", { name: "Set your preferences" })).toBeVisible();
+  });
+
+  await test.step("set the preferences", async () => {
+    await expect(other.getByLabel("Country")).toHaveValue("United Kingdom");
+    await expect(other.getByLabel("Date format")).toHaveText("31/12/2027");
+    await expect(other.getByRole("radio", { name: "14:30" })).toBeChecked();
+
+    const timeZone = other.getByLabel("Time zone");
+    await expect(timeZone).toHaveValue("Europe/London");
+    await timeZone.fill("auckl");
+    await other.getByRole("option", { name: "Pacific/Auckland" }).click();
+    await other.getByLabel("Date format").click();
+    await other.getByRole("option", { name: "31.12.2027" }).click();
+    await expect(other.getByLabel("Date format")).toHaveText("31.12.2027");
+
+    await expectTheme(other, "light");
+    await expectAccessible(other);
+    await other.getByRole("radio", { name: "Dark" }).click();
+    await expectTheme(other, "dark");
+    await expectAccessible(other);
+    await other.getByRole("button", { name: "Continue" }).click();
+  });
+
+  await test.step("finish", async () => {
+    await expect(other.getByRole("heading", { name: "Ready to go" })).toBeVisible();
+    await expectAccessible(other);
+    await other.getByRole("button", { name: "Finish setup" }).click();
+    await expect(other).toHaveURL("/");
+    await expect(other.getByRole("region", { name: "Today" })).toBeVisible();
+    await expectTheme(other, "dark");
+  });
+
+  await test.step("setup does not open again", async () => {
+    await other.goto("/setup");
+    await expect(other).toHaveURL("/");
+    await other.context().clearCookies({ name: sessionCookie });
+    await other.goto("/setup");
+    await expect(other).toHaveURL("/login");
+    const response = await other.request.post("/api/holos.setup.v1.SetupService/BeginSetup", {
+      data: { bootstrapToken },
+    });
+    expect(await response.json()).toMatchObject({ code: "failed_precondition" });
+  });
+});

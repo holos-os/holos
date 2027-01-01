@@ -1,0 +1,26 @@
+# Changes ../dev/compose.yaml for `task e2e`: other ports, so that both can run
+# at once, and all data in memory, so that every run starts empty.
+name: holos-e2e
+
+services:
+  postgres:
+    ports: !override
+      - 127.0.0.1:15432:5432
+    volumes: !reset []
+    tmpfs: /var/lib/postgresql
+
+  garage:
+    ports: !override
+      - 127.0.0.1:13900:3900
+    volumes: !override
+      - ./garage.toml:/etc/garage.toml:ro
+    tmpfs: /var/lib/garage
+
+  dex:
+    environment:
+      ISSUER_URL: http://localhost:15556/dex
+      HOLOS_URL: http://localhost:18080
+    ports: !override
+      - 127.0.0.1:15556:5556
+
+volumes: !reset {}

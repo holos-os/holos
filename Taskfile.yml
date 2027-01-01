@@ -10,6 +10,7 @@ vars:
   GOLANGCI_LINT: go tool -modfile=tools/golangci-lint.mod golangci-lint
   ACTIONLINT: go tool -modfile=../.github/tools.mod actionlint
   COMPOSE: docker compose -f deploy/dev/compose.yaml
+  COMPOSE_E2E: "{{.COMPOSE}} -f deploy/e2e/compose.yaml"
   IMAGE: ghcr.io/holos-os/holos
   # Protos must stay compatible with this branch.
   BREAKING_REF: '{{.BREAKING_REF | default "origin/dev"}}'
@@ -282,8 +283,23 @@ tasks:
         --image-label=org.opencontainers.image.revision={{.COMMIT}}
         --image-label=org.opencontainers.image.licenses=MIT
 
+  # End-to-end tests
+
   e2e:
-    desc: Run the end-to-end tests against the built server
-    deps: [build]
+    desc: Run the end-to-end tests against the built server. Playwright gets what follows --
+    deps: [build, e2e:browser]
+    # Playwright's reports and its debugger need the terminal.
+    interactive: true
     cmds:
-      - echo "There are no end-to-end tests yet." >&2 && exit 1
+      # Job control keeps a second Ctrl-C away from the cleanup.
+      - defer: sh -c 'trap "" INT; set -m 2>/dev/null; {{.COMPOSE_E2E}} down --volumes & wait'
+      # New containers, in case the last run was killed before it could clean up.
+      - "{{.COMPOSE_E2E}} up --detach --wait --force-recreate"
+      - cd web && pnpm exec playwright test {{.CLI_ARGS}}
+
+  e2e:browser:
+    internal: true
+    deps: [web:install]
+    dir: web
+    cmds:
+      - pnpm exec playwright install chromium

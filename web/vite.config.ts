@@ -31,6 +31,8 @@ export default defineConfig({
     },
   },
   test: {
+    // Playwright runs the tests in e2e.
+    dir: "src",
     environment: "jsdom",
     restoreMocks: true,
   },

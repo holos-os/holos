@@ -35,7 +35,9 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@bufbuild/protoc-gen-es": "2.17.0",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/router-cli": "1.168.4",
     "@tanstack/router-plugin": "1.170.3",
