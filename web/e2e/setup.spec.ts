@@ -90,6 +90,9 @@ test("setup can be interrupted and finished in another browser", async ({ page, 
 
   await test.step("finish", async () => {
     await expect(other.getByRole("heading", { name: "Ready to go" })).toBeVisible();
+    // The name of the variable moves to the next line rather than being split.
+    const name = other.getByText("HOLOS_BOOTSTRAP_TOKEN", { exact: true });
+    expect(await name.evaluate((element) => element.getClientRects().length)).toBe(1);
     await expectAccessible(other);
     await other.getByRole("button", { name: "Finish setup" }).click();
     await expect(other).toHaveURL("/");

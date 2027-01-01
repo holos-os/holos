@@ -69,7 +69,7 @@ export function AccountStep({ signInError }: { signInError?: string }) {
         />
         <FieldError>{problem}</FieldError>
         <FieldHint>
-          The value of <code className="break-all">HOLOS_BOOTSTRAP_TOKEN</code> in the server's
+          The value of <code className="wrap-anywhere">HOLOS_BOOTSTRAP_TOKEN</code> in the server's
           environment.
         </FieldHint>
       </Field>

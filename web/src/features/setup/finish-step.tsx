@@ -21,7 +21,7 @@ export function FinishStep({ onBack }: { onBack: () => void }) {
     >
       <p className="text-pretty text-muted-foreground">
         The bootstrap token has done its job, so you can remove{" "}
-        <code className="break-all text-foreground">HOLOS_BOOTSTRAP_TOKEN</code> from the server's
+        <code className="wrap-anywhere text-foreground">HOLOS_BOOTSTRAP_TOKEN</code> from the server's
         environment.
       </p>
     </StepLayout>
