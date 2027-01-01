@@ -10,6 +10,16 @@ import { createQueryClient } from "@/lib/query-client";
 import { transport } from "@/lib/transport";
 import { createAppRouter } from "@/router";
 
+// The back/forward cache brings a page back as it was left: with the private
+// data of somebody who has signed out, or waiting for a sign-in that was
+// cancelled. So load it again, and hide it on leaving so that it is not seen first.
+window.addEventListener("pagehide", ({ persisted }) => {
+  document.body.hidden = persisted;
+});
+window.addEventListener("pageshow", ({ persisted }) => {
+  if (persisted) window.location.reload();
+});
+
 const queryClient = createQueryClient();
 const router = createAppRouter({ queryClient, transport });
 
