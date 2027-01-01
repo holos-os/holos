@@ -8,6 +8,7 @@ test.each(["/", "/calendar?view=week#today", "/people/1"])("%j is kept", (path) 
 
 test.each([
   "//evil.example",
+  "//[",
   String.raw`/\evil.example`,
   "/\t/evil.example",
   "/\n/evil.example",

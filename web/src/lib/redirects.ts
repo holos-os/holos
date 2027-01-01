@@ -9,8 +9,14 @@ export function leaveTo(url: string): void {
  */
 export function safeReturnPath(path: unknown): string | undefined {
   if (typeof path !== "string" || !path.startsWith("/")) return undefined;
-  const url = URL.parse(path, window.location.origin);
-  if (url?.origin !== window.location.origin) return undefined;
+  const { origin } = window.location;
+  let url: URL;
+  try {
+    url = new URL(path, origin);
+  } catch {
+    return undefined;
+  }
+  if (url.origin !== origin) return undefined;
   // "/.//host" is on this site until its dots are resolved, as they are now.
   return url.pathname.startsWith("//") ? undefined : url.pathname + url.search + url.hash;
 }
