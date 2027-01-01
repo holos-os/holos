@@ -25,3 +25,11 @@ func (r *InstanceRepository) Settings(ctx context.Context) (instance.Settings, e
 	}
 	return instance.Settings{AccentColor: accent}, nil
 }
+
+func (r *InstanceRepository) UpdateSettings(ctx context.Context, changes instance.Changes) (instance.Settings, error) {
+	accent, err := r.queries.UpdateInstanceSettings(ctx, changes.AccentColor)
+	if err != nil {
+		return instance.Settings{}, fmt.Errorf("update instance settings: %w", err)
+	}
+	return instance.Settings{AccentColor: accent}, nil
+}

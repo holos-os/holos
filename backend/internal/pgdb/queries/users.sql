@@ -9,17 +9,17 @@ SELECT EXISTS (SELECT 1 FROM users);
 -- name: CreateUser :one
 INSERT INTO users (oidc_issuer, oidc_subject, name, email, is_instance_admin, created_at, updated_at)
 VALUES (@oidc_issuer, @oidc_subject, @name, @email, @is_instance_admin, @now, @now)
-RETURNING *;
-
--- name: GetUser :one
-SELECT * FROM users WHERE id = @id;
+RETURNING id;
 
 -- name: RefreshUserByIdentity :one
--- Finds the user behind an OIDC identity and updates their display data.
+-- Finds the user behind an OIDC identity and updates their display data. An empty
+-- value means that the provider did not share it, so the old one stays.
 UPDATE users
-SET name = @name, email = @email, updated_at = @now
+SET name       = coalesce(nullif(@name::text, ''), name),
+    email      = coalesce(nullif(@email::text, ''), email),
+    updated_at = @now
 WHERE oidc_issuer = @oidc_issuer AND oidc_subject = @oidc_subject
-RETURNING *;
+RETURNING id;
 
 -- name: CreatePreferences :exec
 INSERT INTO user_preferences (user_id, theme, country, time_zone, date_format, time_format, week_start, updated_at)

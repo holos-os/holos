@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"connectrpc.com/connect/v2"
+	"go.opentelemetry.io/otel/trace/noop"
 	"go.uber.org/zap"
 
 	"github.com/holos-os/holos/backend/gen/holos/app/v1/appv1connect"
@@ -29,7 +30,8 @@ func newHandler(t *testing.T, ping func(context.Context) error) http.Handler {
 		"assets/main-abc.js": {Data: []byte("js")},
 		".gitkeep":           {},
 	}
-	h, err := transport.NewHandler(&url.URL{Scheme: "https", Host: "holos.example.com"}, server, assets, ping, zap.NewNop())
+	login := transport.NewLoginHandler(nil, nil, noop.NewTracerProvider(), zap.NewNop())
+	h, err := transport.NewHandler(&url.URL{Scheme: "https", Host: "holos.example.com"}, server, login, assets, ping, zap.NewNop())
 	if err != nil {
 		t.Fatal(err)
 	}

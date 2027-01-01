@@ -18,6 +18,9 @@ const (
 	AlreadyExists
 	// FailedPrecondition means the input is fine but the current state is not.
 	FailedPrecondition
+	// Unavailable means something Holos depends on is down. Trying again later
+	// may help.
+	Unavailable
 )
 
 // Error is safe to show to the caller. Declare each one as a package variable,

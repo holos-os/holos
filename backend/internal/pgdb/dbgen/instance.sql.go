@@ -10,15 +10,6 @@ import (
 	"time"
 )
 
-const completeSetup = `-- name: CompleteSetup :exec
-UPDATE instance SET setup_completed_at = $1::timestamptz
-`
-
-func (q *Queries) CompleteSetup(ctx context.Context, completedAt time.Time) error {
-	_, err := q.db.Exec(ctx, completeSetup, completedAt)
-	return err
-}
-
 const getInstanceSettings = `-- name: GetInstanceSettings :one
 SELECT accent_color FROM instance
 `
@@ -52,28 +43,39 @@ func (q *Queries) GetSetupProgress(ctx context.Context) (GetSetupProgressRow, er
 }
 
 const lockSetupProgress = `-- name: LockSetupProgress :one
-SELECT setup_step, setup_completed_at FROM instance FOR UPDATE
+SELECT
+    EXISTS (SELECT 1 FROM users) AS has_users,
+    setup_step,
+    setup_completed_at
+FROM instance
+FOR UPDATE
 `
 
 type LockSetupProgressRow struct {
+	HasUsers         bool
 	SetupStep        string
 	SetupCompletedAt *time.Time
 }
 
-// Serialises step changes. Use inside a transaction.
+// Like GetSetupProgress, but makes other transactions that change it wait.
 func (q *Queries) LockSetupProgress(ctx context.Context) (LockSetupProgressRow, error) {
 	row := q.db.QueryRow(ctx, lockSetupProgress)
 	var i LockSetupProgressRow
-	err := row.Scan(&i.SetupStep, &i.SetupCompletedAt)
+	err := row.Scan(&i.HasUsers, &i.SetupStep, &i.SetupCompletedAt)
 	return i, err
 }
 
-const setSetupStep = `-- name: SetSetupStep :exec
-UPDATE instance SET setup_step = $1
+const saveSetupProgress = `-- name: SaveSetupProgress :exec
+UPDATE instance SET setup_step = $1, setup_completed_at = $2
 `
 
-func (q *Queries) SetSetupStep(ctx context.Context, setupStep string) error {
-	_, err := q.db.Exec(ctx, setSetupStep, setupStep)
+type SaveSetupProgressParams struct {
+	SetupStep        string
+	SetupCompletedAt *time.Time
+}
+
+func (q *Queries) SaveSetupProgress(ctx context.Context, arg SaveSetupProgressParams) error {
+	_, err := q.db.Exec(ctx, saveSetupProgress, arg.SetupStep, arg.SetupCompletedAt)
 	return err
 }
 

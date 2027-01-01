@@ -21,6 +21,7 @@ var faultCodes = map[fault.Kind]connect.Code{
 	fault.NotFound:           connect.CodeNotFound,
 	fault.AlreadyExists:      connect.CodeAlreadyExists,
 	fault.FailedPrecondition: connect.CodeFailedPrecondition,
+	fault.Unavailable:        connect.CodeUnavailable,
 }
 
 // errorInterceptor logs each call and decides what the caller learns about a

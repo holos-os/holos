@@ -30,12 +30,15 @@ backend/gen/                  generated from protos
 backend/internal/app/         Fx wiring, and nothing else uses Fx
 backend/internal/config/      environment variables
 backend/internal/domain/<x>/  logic, the interfaces it needs, and its errors
+backend/internal/oidc/        implements auth.Provider with OpenID Connect
+  oidctest/                   an identity provider for tests
 backend/internal/pgdb/        implements domain interfaces with PostgreSQL
   migrations/ queries/        handwritten SQL
   dbgen/                      generated from the SQL by sqlc
   pgtest/                     a migrated database for each test
 backend/internal/telemetry/   logs, metrics and traces
-backend/internal/transport/   HTTP routes, security headers and CSRF protection
+backend/internal/transport/   HTTP routes, sign-in redirects, security headers and CSRF protection
+  cookies/                    every cookie that the server sets
   rpc/                        Connect handlers and interceptors
   web/                        serves the embedded web app
 backend/tools/                pinned Go tools
@@ -77,6 +80,22 @@ To add a permission, add it to `proto/holos/authz/v1/authz.proto`, to `internal/
 
 A permission says what somebody may do, not whose data they may touch. Domain methods that handle user-owned data take the user's ID as an argument, and every query on that data filters by it. Handlers get the ID from `principalFrom(ctx)`.
 
+## Signing in
+
+Send the browser to `/auth/login?return_to=<path>`. It goes to the identity provider, comes back to `/auth/callback` with a session and continues at that path. `return_to` is optional, and anything that is not a path within the web app becomes `/`. `SetupService.BeginSetup` returns the URL for the first sign-in instead, which ends at `/`.
+
+A failed sign-in ends at `/login?error=<code>`. These codes must not change:
+
+| Code                   | Meaning                                                                  |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `not_registered`       | The person has no account on this instance                               |
+| `expired`              | The sign-in took too long, was already used or began in another browser  |
+| `provider_unavailable` | The identity provider cannot be reached or is not working                |
+| `setup_closed`         | Somebody else became the first user in the meantime                      |
+| `failed`               | Anything else, such as cancelling at the provider. The log has the cause |
+
+Sessions end after 3 days without use, after 30 days in any case, and at sign-out. Every sign-in starts a new one.
+
 ## Errors
 
 Return a `fault.Error` when the caller should learn what went wrong. Declare it as a package variable, such as `auth.ErrNoSession`. Its message is shown to users, and wrapping it with `fmt.Errorf` adds context that is only logged. Any other error becomes "Something went wrong." and is logged with its trace ID.
@@ -98,6 +117,7 @@ Queries take the current time as an argument, so that tests can choose it. Domai
 ## Tests
 
 - `pgtest.New(t)` returns a pool on a fresh, migrated database. Call `t.Parallel()` in tests that use it.
+- `internal/app` tests run the whole server with a fake identity provider and a clock that the test moves.
 - Handler tests call the real interceptors through `connectinprocess`, as `internal/transport/rpc/rpc_test.go` does.
 - `renderApp` in `web/src/test/render-app.tsx` renders the whole app with fake services.
 - Add a regression test with every bug fix.

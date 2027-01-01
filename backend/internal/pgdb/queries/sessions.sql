@@ -1,11 +1,16 @@
--- name: CreateSession :one
+-- name: CreateSession :exec
 INSERT INTO sessions (user_id, token_hash, user_agent, ip_address, created_at, last_active_at, expires_at)
-VALUES (@user_id, @token_hash, @user_agent, @ip_address, @now, @now, @expires_at)
-RETURNING *;
+VALUES (@user_id, @token_hash, @user_agent, @ip_address, @now, @now, @expires_at);
 
 -- name: GetActiveSession :one
 -- idle_cutoff is the earliest last_active_at that is still within the idle limit.
-SELECT sessions.id, sessions.user_id, sessions.last_active_at, users.is_instance_admin
+SELECT
+    sessions.id,
+    sessions.user_id,
+    sessions.last_active_at,
+    users.name,
+    users.email,
+    users.is_instance_admin
 FROM sessions
 JOIN users ON users.id = sessions.user_id
 WHERE sessions.token_hash = @token_hash

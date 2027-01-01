@@ -45,7 +45,7 @@ func (q *Queries) CreatePreferences(ctx context.Context, arg CreatePreferencesPa
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (oidc_issuer, oidc_subject, name, email, is_instance_admin, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5, $6, $6)
-RETURNING id, oidc_issuer, oidc_subject, name, email, is_instance_admin, created_at, updated_at
+RETURNING id
 `
 
 type CreateUserParams struct {
@@ -57,7 +57,7 @@ type CreateUserParams struct {
 	Now             time.Time
 }
 
-func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
+func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, createUser,
 		arg.OIDCIssuer,
 		arg.OIDCSubject,
@@ -66,18 +66,9 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.IsInstanceAdmin,
 		arg.Now,
 	)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.OIDCIssuer,
-		&i.OIDCSubject,
-		&i.Name,
-		&i.Email,
-		&i.IsInstanceAdmin,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const getPreferences = `-- name: GetPreferences :one
@@ -95,26 +86,6 @@ func (q *Queries) GetPreferences(ctx context.Context, userID uuid.UUID) (UserPre
 		&i.DateFormat,
 		&i.TimeFormat,
 		&i.WeekStart,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const getUser = `-- name: GetUser :one
-SELECT id, oidc_issuer, oidc_subject, name, email, is_instance_admin, created_at, updated_at FROM users WHERE id = $1
-`
-
-func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
-	row := q.db.QueryRow(ctx, getUser, id)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.OIDCIssuer,
-		&i.OIDCSubject,
-		&i.Name,
-		&i.Email,
-		&i.IsInstanceAdmin,
-		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
 	return i, err
@@ -144,9 +115,11 @@ func (q *Queries) LockBootstrap(ctx context.Context) error {
 
 const refreshUserByIdentity = `-- name: RefreshUserByIdentity :one
 UPDATE users
-SET name = $1, email = $2, updated_at = $3
+SET name       = coalesce(nullif($1::text, ''), name),
+    email      = coalesce(nullif($2::text, ''), email),
+    updated_at = $3
 WHERE oidc_issuer = $4 AND oidc_subject = $5
-RETURNING id, oidc_issuer, oidc_subject, name, email, is_instance_admin, created_at, updated_at
+RETURNING id
 `
 
 type RefreshUserByIdentityParams struct {
@@ -157,8 +130,9 @@ type RefreshUserByIdentityParams struct {
 	OIDCSubject string
 }
 
-// Finds the user behind an OIDC identity and updates their display data.
-func (q *Queries) RefreshUserByIdentity(ctx context.Context, arg RefreshUserByIdentityParams) (User, error) {
+// Finds the user behind an OIDC identity and updates their display data. An empty
+// value means that the provider did not share it, so the old one stays.
+func (q *Queries) RefreshUserByIdentity(ctx context.Context, arg RefreshUserByIdentityParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, refreshUserByIdentity,
 		arg.Name,
 		arg.Email,
@@ -166,18 +140,9 @@ func (q *Queries) RefreshUserByIdentity(ctx context.Context, arg RefreshUserById
 		arg.OIDCIssuer,
 		arg.OIDCSubject,
 	)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.OIDCIssuer,
-		&i.OIDCSubject,
-		&i.Name,
-		&i.Email,
-		&i.IsInstanceAdmin,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const updatePreferences = `-- name: UpdatePreferences :one

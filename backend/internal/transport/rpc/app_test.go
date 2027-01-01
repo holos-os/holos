@@ -1,40 +1,24 @@
 package rpc
 
 import (
-	"context"
 	"testing"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connectinprocess"
 	"github.com/google/uuid"
-	"go.uber.org/zap"
 	"google.golang.org/protobuf/proto"
 
 	appv1 "github.com/holos-os/holos/backend/gen/holos/app/v1"
 	"github.com/holos-os/holos/backend/gen/holos/app/v1/appv1connect"
 	authzv1 "github.com/holos-os/holos/backend/gen/holos/authz/v1"
 	instancev1 "github.com/holos-os/holos/backend/gen/holos/instance/v1"
+	preferencesv1 "github.com/holos-os/holos/backend/gen/holos/preferences/v1"
 	setupv1 "github.com/holos-os/holos/backend/gen/holos/setup/v1"
-	"github.com/holos-os/holos/backend/internal/domain/instance"
-	"github.com/holos-os/holos/backend/internal/domain/setup"
 )
-
-type instanceRepo struct{}
-
-func (instanceRepo) Settings(context.Context) (instance.Settings, error) {
-	return instance.Settings{AccentColor: "#7c3aed"}, nil
-}
-
-type setupRepo struct{}
-
-func (setupRepo) Progress(context.Context) (setup.Progress, error) {
-	return setup.Progress{HasUsers: true, Step: setup.StepPreferences}, nil
-}
 
 func TestAppStateDependsOnTheCaller(t *testing.T) {
 	userID := uuid.MustParse("00000000-0000-4000-8000-000000000001")
-	app := NewAppHandler(instance.NewService(instanceRepo{}), setup.NewService(setupRepo{}))
-	server := NewServer(zap.NewNop(), untraced, sessions{"member": {UserID: userID}}, app)
+	server := newTestServer(sessions{"member": {UserID: userID, Name: "Olive", Email: "olive@example.com"}})
 	client := appv1connect.NewAppServiceClient(connect.NewClient(connectinprocess.New(server)))
 
 	anonymous := &appv1.GetAppStateResponse{
@@ -43,7 +27,14 @@ func TestAppStateDependsOnTheCaller(t *testing.T) {
 	}
 	member := proto.CloneOf(anonymous)
 	member.Viewer = &appv1.Viewer{
-		User: &appv1.User{Id: userID.String()},
+		User: &appv1.User{Id: userID.String(), Name: "Olive", Email: "olive@example.com"},
+		Preferences: &preferencesv1.Preferences{
+			Theme:      preferencesv1.Theme_THEME_LIGHT,
+			TimeZone:   "UTC",
+			DateFormat: preferencesv1.DateFormat_DATE_FORMAT_DMY_SLASH,
+			TimeFormat: preferencesv1.TimeFormat_TIME_FORMAT_24_HOUR,
+			WeekStart:  preferencesv1.WeekStart_WEEK_START_MONDAY,
+		},
 		Permissions: []authzv1.Permission{
 			authzv1.Permission_PERMISSION_PREFERENCES_WRITE,
 			authzv1.Permission_PERMISSION_DASHBOARD_READ,

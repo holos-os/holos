@@ -22,8 +22,11 @@ import (
 	"github.com/holos-os/holos/backend/internal/config"
 	"github.com/holos-os/holos/backend/internal/domain/auth"
 	"github.com/holos-os/holos/backend/internal/domain/clock"
+	"github.com/holos-os/holos/backend/internal/domain/dashboard"
 	"github.com/holos-os/holos/backend/internal/domain/instance"
+	"github.com/holos-os/holos/backend/internal/domain/preferences"
 	"github.com/holos-os/holos/backend/internal/domain/setup"
+	"github.com/holos-os/holos/backend/internal/oidc"
 	"github.com/holos-os/holos/backend/internal/pgdb"
 	"github.com/holos-os/holos/backend/internal/telemetry"
 	"github.com/holos-os/holos/backend/internal/transport"
@@ -47,25 +50,43 @@ func Options(cfg config.Config, log *zap.Logger) fx.Option {
 		fx.Supply(cfg, log),
 
 		// Infrastructure
-		fx.Provide(newTelemetry, newPool, clock.System),
+		fx.Provide(
+			newTelemetry, newPool, clock.System,
+			fx.Annotate(newOIDCProvider, fx.As(new(auth.Provider))),
+		),
 
 		// Repositories, each provided as the interface that its domain defines
 		fx.Provide(
+			fx.Annotate(pgdb.NewAuthRepository, fx.As(new(auth.Repository))),
 			fx.Annotate(pgdb.NewInstanceRepository, fx.As(new(instance.Repository))),
+			fx.Annotate(pgdb.NewPreferencesRepository, fx.As(new(preferences.Repository))),
 			fx.Annotate(pgdb.NewSetupRepository, fx.As(new(setup.Repository))),
 		),
 
 		// Domain services
 		fx.Provide(
-			fx.Annotate(auth.NewService, fx.As(new(rpc.Authenticator))),
+			fx.Annotate(auth.NewService, fx.As(fx.Self()), fx.As(new(rpc.Authenticator))),
+			dashboard.NewService,
 			instance.NewService,
-			setup.NewService,
+			fx.Annotate(preferences.NewService, fx.As(fx.Self()), fx.As(new(dashboard.Preferences))),
+			newSetupService,
 		),
 
 		// Transport
-		fx.Provide(newTracingInterceptor, rpc.NewAppHandler, rpc.NewServer, newHTTPHandler),
+		fx.Provide(
+			rpc.NewAppHandler,
+			rpc.NewAuthHandler,
+			rpc.NewDashboardHandler,
+			rpc.NewInstanceHandler,
+			rpc.NewPreferencesHandler,
+			rpc.NewSetupHandler,
+			newTracingInterceptor,
+			rpc.NewServer,
+			newLoginHandler,
+			newHTTPHandler,
+		),
 
-		fx.Invoke(serveMetrics, serveHTTP),
+		fx.Invoke(serveMetrics, checkBootstrapToken, serveHTTP),
 	)
 }
 
@@ -102,6 +123,14 @@ func newPool(lc fx.Lifecycle, cfg config.Config, log *zap.Logger) (*pgxpool.Pool
 	return pool, nil
 }
 
+func newOIDCProvider(cfg config.Config, now clock.Clock, log *zap.Logger) *oidc.Provider {
+	return oidc.New(cfg.OIDC, cfg.InstanceURL.JoinPath(transport.CallbackPath).String(), now, log)
+}
+
+func newSetupService(cfg config.Config, repo setup.Repository, a *auth.Service, p *preferences.Service, now clock.Clock) *setup.Service {
+	return setup.NewService(repo, a, p, now, string(cfg.BootstrapToken))
+}
+
 func newTracingInterceptor(t *telemetry.Telemetry) (connect.ServerInterceptor, error) {
 	return otelconnect.NewServerInterceptor(
 		otelconnect.WithTracerProvider(t.Tracer),
@@ -109,8 +138,17 @@ func newTracingInterceptor(t *telemetry.Telemetry) (connect.ServerInterceptor, e
 	)
 }
 
-func newHTTPHandler(cfg config.Config, server *connect.Server, pool *pgxpool.Pool, log *zap.Logger) (http.Handler, error) {
-	return transport.NewHandler(cfg.InstanceURL, server, web.Assets(), pool.Ping, log)
+func newLoginHandler(cfg config.Config, service *auth.Service, t *telemetry.Telemetry, log *zap.Logger) *transport.LoginHandler {
+	return transport.NewLoginHandler(service, cfg.TrustedProxies, t.Tracer, log)
+}
+
+func newHTTPHandler(cfg config.Config, server *connect.Server, login *transport.LoginHandler, pool *pgxpool.Pool, log *zap.Logger) (http.Handler, error) {
+	return transport.NewHandler(cfg.InstanceURL, server, login, web.Assets(), pool.Ping, log)
+}
+
+// checkBootstrapToken refuses to start an instance that nobody could set up.
+func checkBootstrapToken(lc fx.Lifecycle, service *setup.Service) {
+	lc.Append(fx.StartHook(service.CheckBootstrapToken))
 }
 
 func serveHTTP(lc fx.Lifecycle, sd fx.Shutdowner, cfg config.Config, handler http.Handler, log *zap.Logger) {

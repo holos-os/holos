@@ -13,10 +13,9 @@ import (
 	"github.com/google/uuid"
 )
 
-const createSession = `-- name: CreateSession :one
+const createSession = `-- name: CreateSession :exec
 INSERT INTO sessions (user_id, token_hash, user_agent, ip_address, created_at, last_active_at, expires_at)
 VALUES ($1, $2, $3, $4, $5, $5, $6)
-RETURNING id, user_id, token_hash, user_agent, ip_address, created_at, last_active_at, expires_at
 `
 
 type CreateSessionParams struct {
@@ -28,8 +27,8 @@ type CreateSessionParams struct {
 	ExpiresAt time.Time
 }
 
-func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error) {
-	row := q.db.QueryRow(ctx, createSession,
+func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) error {
+	_, err := q.db.Exec(ctx, createSession,
 		arg.UserID,
 		arg.TokenHash,
 		arg.UserAgent,
@@ -37,18 +36,7 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (S
 		arg.Now,
 		arg.ExpiresAt,
 	)
-	var i Session
-	err := row.Scan(
-		&i.ID,
-		&i.UserID,
-		&i.TokenHash,
-		&i.UserAgent,
-		&i.IPAddress,
-		&i.CreatedAt,
-		&i.LastActiveAt,
-		&i.ExpiresAt,
-	)
-	return i, err
+	return err
 }
 
 const deleteExpiredSessions = `-- name: DeleteExpiredSessions :execrows
@@ -78,7 +66,13 @@ func (q *Queries) DeleteSessionByTokenHash(ctx context.Context, tokenHash []byte
 }
 
 const getActiveSession = `-- name: GetActiveSession :one
-SELECT sessions.id, sessions.user_id, sessions.last_active_at, users.is_instance_admin
+SELECT
+    sessions.id,
+    sessions.user_id,
+    sessions.last_active_at,
+    users.name,
+    users.email,
+    users.is_instance_admin
 FROM sessions
 JOIN users ON users.id = sessions.user_id
 WHERE sessions.token_hash = $1
@@ -96,6 +90,8 @@ type GetActiveSessionRow struct {
 	ID              uuid.UUID
 	UserID          uuid.UUID
 	LastActiveAt    time.Time
+	Name            string
+	Email           string
 	IsInstanceAdmin bool
 }
 
@@ -107,6 +103,8 @@ func (q *Queries) GetActiveSession(ctx context.Context, arg GetActiveSessionPara
 		&i.ID,
 		&i.UserID,
 		&i.LastActiveAt,
+		&i.Name,
+		&i.Email,
 		&i.IsInstanceAdmin,
 	)
 	return i, err

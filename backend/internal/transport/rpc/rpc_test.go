@@ -6,18 +6,28 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connectinprocess"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
+	"google.golang.org/protobuf/reflect/protoreflect"
 
 	authzv1 "github.com/holos-os/holos/backend/gen/holos/authz/v1"
 	dashboardv1 "github.com/holos-os/holos/backend/gen/holos/dashboard/v1"
 	"github.com/holos-os/holos/backend/gen/holos/dashboard/v1/dashboardv1connect"
 	instancev1 "github.com/holos-os/holos/backend/gen/holos/instance/v1"
 	"github.com/holos-os/holos/backend/gen/holos/instance/v1/instancev1connect"
+	preferencesv1 "github.com/holos-os/holos/backend/gen/holos/preferences/v1"
+	setupv1 "github.com/holos-os/holos/backend/gen/holos/setup/v1"
 	"github.com/holos-os/holos/backend/internal/domain/auth"
+	"github.com/holos-os/holos/backend/internal/domain/dashboard"
 	"github.com/holos-os/holos/backend/internal/domain/fault"
+	"github.com/holos-os/holos/backend/internal/domain/instance"
+	"github.com/holos-os/holos/backend/internal/domain/preferences"
+	"github.com/holos-os/holos/backend/internal/domain/setup"
+	"github.com/holos-os/holos/backend/internal/transport/cookies"
 )
 
 func untraced(next connect.ServerFunc) connect.ServerFunc { return next }
@@ -35,22 +45,66 @@ func (s sessions) Authenticate(_ context.Context, token string) (auth.Principal,
 	return auth.Principal{}, auth.ErrNoSession
 }
 
+type instanceRepo struct{}
+
+func (instanceRepo) Settings(context.Context) (instance.Settings, error) {
+	return instance.Settings{AccentColor: "#7c3aed"}, nil
+}
+
+func (r instanceRepo) UpdateSettings(ctx context.Context, _ instance.Changes) (instance.Settings, error) {
+	return r.Settings(ctx)
+}
+
+type preferencesRepo struct{}
+
+func (preferencesRepo) Preferences(context.Context, uuid.UUID) (preferences.Preferences, error) {
+	return preferences.Defaults(), nil
+}
+
+func (r preferencesRepo) UpdatePreferences(ctx context.Context, id uuid.UUID, _ preferences.Changes, _ time.Time) (preferences.Preferences, error) {
+	return r.Preferences(ctx, id)
+}
+
+type setupRepo struct{}
+
+func (setupRepo) Progress(context.Context) (setup.Progress, error) {
+	return setup.Progress{HasUsers: true, Step: setup.StepPreferences}, nil
+}
+
+func (r setupRepo) UpdateProgress(ctx context.Context, _ func(setup.Progress) (setup.Progress, error)) (setup.Progress, error) {
+	return r.Progress(ctx)
+}
+
+// newTestServer has storage that never changes. Nothing can sign in or out.
+func newTestServer(users sessions) *connect.Server {
+	instances := instance.NewService(instanceRepo{})
+	prefs := preferences.NewService(preferencesRepo{}, time.Now)
+	setups := setup.NewService(setupRepo{}, nil, prefs, time.Now, "")
+	return NewServer(zap.NewNop(), untraced, users,
+		NewAppHandler(instances, setups, prefs),
+		NewAuthHandler(nil),
+		NewSetupHandler(setups),
+		NewPreferencesHandler(prefs),
+		NewInstanceHandler(instances),
+		NewDashboardHandler(dashboard.NewService(prefs, time.Now)),
+	)
+}
+
 func newTestClient() *connect.Client {
-	users := sessions{"admin": {IsInstanceAdmin: true}, "member": {}}
-	return connect.NewClient(connectinprocess.New(NewServer(zap.NewNop(), untraced, users, &AppHandler{})))
+	return connect.NewClient(connectinprocess.New(newTestServer(sessions{"admin": {IsInstanceAdmin: true}, "member": {}})))
 }
 
 func as(t *testing.T, token string) context.Context {
 	ctx, info := connect.NewClientContext(t.Context())
 	if token != "" {
-		info.RequestHeader().Set("Cookie", SessionCookie+"="+token)
+		info.RequestHeader().Set("Cookie", cookies.Session+"="+token)
 	}
 	return ctx
 }
 
 func TestEveryMethodHasARule(t *testing.T) {
 	count := 0
-	for spec := range NewServer(zap.NewNop(), untraced, sessions{}, &AppHandler{}).Specs() {
+	for spec := range newTestServer(nil).Specs() {
 		count++
 		if _, _, ok := ruleFor(spec); !ok {
 			t.Errorf("%s needs a valid (holos.authz.v1.rule) option", spec.Procedure)
@@ -70,6 +124,23 @@ func TestEveryPermissionIsMapped(t *testing.T) {
 	}
 }
 
+// A value without a counterpart would reach the domain as an empty string.
+func TestEveryEnumValueIsMapped(t *testing.T) {
+	check := func(enum protoreflect.Enum, mapped int) {
+		t.Helper()
+		// The first value is UNSPECIFIED.
+		if d := enum.Descriptor(); d.Values().Len()-1 != mapped {
+			t.Errorf("%s: %d values are mapped", d.FullName(), mapped)
+		}
+	}
+	check(setupv1.SetupState(0), len(setupStates))
+	check(setupv1.SetupStep(0), len(setupSteps.proto))
+	check(preferencesv1.Theme(0), len(themes.proto))
+	check(preferencesv1.DateFormat(0), len(dateFormats.proto))
+	check(preferencesv1.TimeFormat(0), len(timeFormats.proto))
+	check(preferencesv1.WeekStart(0), len(weekStarts.proto))
+}
+
 func TestMethodsWithoutARuleAreDenied(t *testing.T) {
 	handler := authInterceptor(sessions{})(func(context.Context, connect.Spec, connect.ServerStream) error {
 		t.Error("the handler must not run")
@@ -80,8 +151,6 @@ func TestMethodsWithoutARuleAreDenied(t *testing.T) {
 	}
 }
 
-// The services behind these calls may not exist yet. What matters is whether
-// the call gets past authorisation.
 func TestPermissionsAreEnforced(t *testing.T) {
 	client := newTestClient()
 	personal := func(ctx context.Context) error {
@@ -106,10 +175,9 @@ func TestPermissionsAreEnforced(t *testing.T) {
 		{"session lookup fails", "database-down", personal, connect.CodeInternal},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			code := connect.CodeOf(tt.call(as(t, tt.token)))
-			gotThrough := code != connect.CodeUnauthenticated && code != connect.CodePermissionDenied && code != connect.CodeInternal
-			if tt.refused == 0 && !gotThrough || tt.refused != 0 && code != tt.refused {
-				t.Errorf("got %v, want %v", code, tt.refused)
+			err := tt.call(as(t, tt.token))
+			if tt.refused == 0 && err != nil || tt.refused != 0 && connect.CodeOf(err) != tt.refused {
+				t.Errorf("got %v, want %v", err, tt.refused)
 			}
 		})
 	}

@@ -3,7 +3,6 @@ package rpc
 import (
 	"context"
 	"errors"
-	"net/http"
 	"slices"
 
 	"connectrpc.com/connect/v2"
@@ -15,9 +14,6 @@ import (
 	"github.com/holos-os/holos/backend/internal/domain/authz"
 	"github.com/holos-os/holos/backend/internal/domain/fault"
 )
-
-// SessionCookie holds the session token.
-const SessionCookie = "__Host-holos_session"
 
 var errNotAllowed = fault.New(fault.PermissionDenied, "You are not allowed to do that.")
 
@@ -80,16 +76,11 @@ func ruleFor(spec connect.Spec) (public bool, required authz.Permission, ok bool
 }
 
 func authenticate(ctx context.Context, authenticator Authenticator) (auth.Principal, error) {
-	info, ok := connect.CallInfoForServerContext(ctx)
-	if !ok {
+	token := sessionToken(ctx)
+	if token == "" {
 		return auth.Principal{}, auth.ErrNoSession
 	}
-	request := http.Request{Header: http.Header{"Cookie": info.RequestHeader().Values("Cookie")}}
-	cookie, err := request.Cookie(SessionCookie)
-	if err != nil {
-		return auth.Principal{}, auth.ErrNoSession
-	}
-	return authenticator.Authenticate(ctx, cookie.Value)
+	return authenticator.Authenticate(ctx, token)
 }
 
 type principalKey struct{}

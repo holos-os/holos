@@ -17,14 +17,16 @@ import (
 
 // NewServer registers every service. The interceptors run in the order given,
 // so a call is traced, then logged, then authorised and only then validated.
-//
-// To implement a service, add its handler as a parameter and register it in
-// place of the Unimplemented one.
 func NewServer(
 	log *zap.Logger,
 	tracing connect.ServerInterceptor,
 	authenticator Authenticator,
 	app *AppHandler,
+	auth *AuthHandler,
+	setup *SetupHandler,
+	preferences *PreferencesHandler,
+	instance *InstanceHandler,
+	dashboard *DashboardHandler,
 ) *connect.Server {
 	server := connect.NewServer(
 		tracing,
@@ -33,10 +35,10 @@ func NewServer(
 		validate.NewServerInterceptor(),
 	)
 	appv1connect.RegisterAppServiceHandler(server, app)
-	authv1connect.RegisterAuthServiceHandler(server, authv1connect.UnimplementedAuthServiceHandler{})
-	setupv1connect.RegisterSetupServiceHandler(server, setupv1connect.UnimplementedSetupServiceHandler{})
-	preferencesv1connect.RegisterPreferencesServiceHandler(server, preferencesv1connect.UnimplementedPreferencesServiceHandler{})
-	instancev1connect.RegisterInstanceServiceHandler(server, instancev1connect.UnimplementedInstanceServiceHandler{})
-	dashboardv1connect.RegisterDashboardServiceHandler(server, dashboardv1connect.UnimplementedDashboardServiceHandler{})
+	authv1connect.RegisterAuthServiceHandler(server, auth)
+	setupv1connect.RegisterSetupServiceHandler(server, setup)
+	preferencesv1connect.RegisterPreferencesServiceHandler(server, preferences)
+	instancev1connect.RegisterInstanceServiceHandler(server, instance)
+	dashboardv1connect.RegisterDashboardServiceHandler(server, dashboard)
 	return server
 }

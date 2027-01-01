@@ -22,13 +22,13 @@ const RPCPrefix = "/api"
 
 // NewHandler routes everything on the public listener. /api, /auth, /healthz
 // and /readyz are reserved, and every other path belongs to the web app.
-func NewHandler(instanceURL *url.URL, server *connect.Server, assets fs.FS, ping func(context.Context) error, log *zap.Logger) (http.Handler, error) {
+func NewHandler(instanceURL *url.URL, server *connect.Server, login *LoginHandler, assets fs.FS, ping func(context.Context) error, log *zap.Logger) (http.Handler, error) {
 	rpc := http.NewServeMux()
 	connecthttp.Mount(rpc, server)
 
 	mux := http.NewServeMux()
 	mux.Handle(RPCPrefix+"/", noStore(http.StripPrefix(RPCPrefix, rpc)))
-	mux.Handle("/auth/", noStore(http.NotFoundHandler()))
+	mux.Handle("/auth/", noStore(login.routes()))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
 	mux.Handle("GET /readyz", readiness(ping, log))
 	mux.Handle("/", web.Handler(assets))

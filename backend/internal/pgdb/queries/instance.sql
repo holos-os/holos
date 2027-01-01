@@ -14,11 +14,13 @@ SELECT
 FROM instance;
 
 -- name: LockSetupProgress :one
--- Serialises step changes. Use inside a transaction.
-SELECT setup_step, setup_completed_at FROM instance FOR UPDATE;
+-- Like GetSetupProgress, but makes other transactions that change it wait.
+SELECT
+    EXISTS (SELECT 1 FROM users) AS has_users,
+    setup_step,
+    setup_completed_at
+FROM instance
+FOR UPDATE;
 
--- name: SetSetupStep :exec
-UPDATE instance SET setup_step = @setup_step;
-
--- name: CompleteSetup :exec
-UPDATE instance SET setup_completed_at = @completed_at::timestamptz;
+-- name: SaveSetupProgress :exec
+UPDATE instance SET setup_step = @setup_step, setup_completed_at = sqlc.narg(setup_completed_at);
