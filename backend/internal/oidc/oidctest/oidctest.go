@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -42,9 +43,16 @@ type Provider struct {
 
 	mu     sync.Mutex
 	grants map[string]grant
+	// refusedSecrets counts token requests without the right client secret.
+	refusedSecrets int
 	// Each of these makes the provider misbehave.
 	down       bool
+	downPath   string
 	wrongNonce bool
+	// userInfoSubject replaces the real subject in userinfo responses.
+	userInfoSubject string
+	// secretInBody makes client_secret_post the only way to authenticate.
+	secretInBody bool
 	// profileOnlyInUserInfo leaves the name and email out of ID tokens.
 	profileOnlyInUserInfo bool
 }
@@ -72,10 +80,10 @@ func New(t testing.TB, now clock.Clock) *Provider {
 	mux.HandleFunc("GET /userinfo", p.userInfo)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p.mu.Lock()
-		down := p.down
+		down := p.down || p.downPath == r.URL.Path
 		p.mu.Unlock()
 		if down {
-			http.Error(w, "down", http.StatusServiceUnavailable)
+			http.Error(w, strings.Repeat("down ", 300_000), http.StatusServiceUnavailable)
 			return
 		}
 		mux.ServeHTTP(w, r)
@@ -86,9 +94,18 @@ func New(t testing.TB, now clock.Clock) *Provider {
 }
 
 func (p *Provider) SetDown(down bool)         { p.set(func() { p.down = down }) }
+func (p *Provider) SetPathDown(path string)   { p.set(func() { p.downPath = path }) }
 func (p *Provider) SetWrongNonce(wrong bool)  { p.set(func() { p.wrongNonce = wrong }) }
 func (p *Provider) SetProfileOnlyInUserInfo() { p.set(func() { p.profileOnlyInUserInfo = true }) }
-func (p *Provider) set(change func())         { p.mu.Lock(); defer p.mu.Unlock(); change() }
+
+func (p *Provider) SetUserInfoSubject(subject string) { p.set(func() { p.userInfoSubject = subject }) }
+func (p *Provider) SetSecretInBody()                  { p.set(func() { p.secretInBody = true }) }
+func (p *Provider) set(change func())                 { p.mu.Lock(); defer p.mu.Unlock(); change() }
+
+func (p *Provider) RefusedSecrets() (n int) {
+	p.set(func() { n = p.refusedSecrets })
+	return n
+}
 
 // SignIn does what a browser and a person do at the authorization URL. It
 // returns the URL that the browser goes back to.
@@ -127,7 +144,17 @@ func (p *Provider) token(w http.ResponseWriter, r *http.Request) {
 	defer p.mu.Unlock()
 	g, ok := p.grants[r.FormValue("code")]
 	id, secret, _ := r.BasicAuth()
-	if !ok || id != ClientID || secret != ClientSecret || r.FormValue("redirect_uri") != g.redirectURI ||
+	if p.secretInBody {
+		id, secret = r.PostFormValue("client_id"), r.PostFormValue("client_secret")
+	}
+	if id != ClientID || secret != ClientSecret {
+		p.refusedSecrets++
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		p.write(w, map[string]any{"error": "invalid_client"})
+		return
+	}
+	if !ok || r.FormValue("redirect_uri") != g.redirectURI ||
 		oauth2.S256ChallengeFromVerifier(r.FormValue("code_verifier")) != g.challenge {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
@@ -168,7 +195,11 @@ func (p *Provider) userInfo(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
-	p.write(w, map[string]any{"sub": g.person.Subject, "name": g.person.Name, "email": g.person.Email})
+	subject := g.person.Subject
+	if p.userInfoSubject != "" {
+		subject = p.userInfoSubject
+	}
+	p.write(w, map[string]any{"sub": subject, "name": g.person.Name, "email": g.person.Email})
 }
 
 func (p *Provider) write(w http.ResponseWriter, body map[string]any) {
