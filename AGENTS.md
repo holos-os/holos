@@ -12,7 +12,7 @@ Holos is a self-hosted personal Life OS: a Go server with an embedded React app,
 | `task dev:down`    | Stop those services and keep their data                                     |
 | `task gen`         | Regenerate code after changing protos, SQL or routes                        |
 | `task check`       | Every fast check. It must pass before work is complete. Needs Docker        |
-| `task e2e`         | End-to-end tests against the built server                                   |
+| `task e2e`         | End-to-end tests against the built server. Needs Docker                     |
 | `task db:reset`    | Recreate the development database. Restart `task dev` afterwards            |
 | `task build`       | Build `build/holos`, the server with the web app inside it                  |
 | `task image`       | Build the container image and load it into Docker                           |
@@ -43,6 +43,7 @@ backend/internal/transport/   HTTP routes, sign-in redirects, security headers a
   rpc/                        Connect handlers and interceptors
   web/                        serves the embedded web app
 backend/tools/                pinned Go tools
+web/e2e/                      end-to-end tests
 web/src/gen/                  generated from protos
 web/src/routes/               pages, one file per route
 web/src/features/<x>/         what a page is made of
@@ -52,6 +53,7 @@ web/src/components/           shared between features
 web/src/lib/                  logic and hooks without markup
 deploy/compose.yaml           example for operators
 deploy/dev/                   services and settings for `task dev`
+deploy/e2e/                   what `task e2e` changes about them
 .github/                      workflows, and the script that chooses image tags
 ```
 
@@ -139,6 +141,27 @@ Queries take the current time as an argument, so that tests can choose it. Domai
 - Handler tests call the real interceptors through `connectinprocess`, as `internal/transport/rpc/rpc_test.go` does.
 - `renderApp` in `web/src/test/render-app.tsx` renders the whole app with fake services, and `fixtures.ts` has app states for it.
 - Add a regression test with every bug fix.
+
+### End-to-end tests
+
+`task e2e` builds the server and runs Playwright against it, with PostgreSQL, Garage and Dex in containers of their own. Every run starts with an empty database and removes the containers afterwards. It can run beside `task dev`, but not twice at once. It uses these ports on loopback: server 18080, metrics 19464, PostgreSQL 15432, Garage 13900, Dex 15556.
+
+Arguments after `--` go to Playwright:
+
+```sh
+task e2e -- session.spec.ts   # one file, after setup
+task e2e -- -g "signing out"  # tests by name
+task e2e -- --ui              # pick tests and watch them. Run setup first, once
+task e2e -- --debug           # with the inspector and a visible browser
+```
+
+After a failure, `pnpm exec playwright show-report` in `web/` shows a trace of each failed test, with the page at every step. The server's log is `web/test-results/server.log`.
+
+- `setup.spec.ts` sets up the instance and runs before every other file, also when you choose only one. It can happen once per database, so extend its journey instead of adding another.
+- All other tests share that instance and its owner, one after another. Do not rely on their order: each signs in by itself and sets what it depends on, such as with `saveTheme`.
+- Import `test` from `web/e2e/test.ts`. It fails a test for any error in the browser's console, which includes violations of the content security policy. Use its `openBrowser` for a second browser.
+- Test journeys that need the whole system here, and everything else closer to the code.
+- Find elements by role or label, and wait with assertions such as `toBeVisible`, never for a fixed time. Call `expectAccessible` on every new page, in both themes.
 
 ## Conventions
 
