@@ -1,0 +1,177 @@
+// Package app wires the application together. It is the only place that knows
+// about Fx.
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"time"
+
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/otelconnect"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
+	"go.uber.org/fx"
+	"go.uber.org/fx/fxevent"
+	"go.uber.org/zap"
+
+	"github.com/holos-os/holos/backend/internal/buildinfo"
+	"github.com/holos-os/holos/backend/internal/config"
+	"github.com/holos-os/holos/backend/internal/domain/auth"
+	"github.com/holos-os/holos/backend/internal/domain/clock"
+	"github.com/holos-os/holos/backend/internal/domain/instance"
+	"github.com/holos-os/holos/backend/internal/domain/setup"
+	"github.com/holos-os/holos/backend/internal/pgdb"
+	"github.com/holos-os/holos/backend/internal/telemetry"
+	"github.com/holos-os/holos/backend/internal/transport"
+	"github.com/holos-os/holos/backend/internal/transport/rpc"
+	"github.com/holos-os/holos/backend/internal/transport/web"
+)
+
+// Migrations run during start, and a large one may take a while.
+const startTimeout = 15 * time.Minute
+
+const stopTimeout = 20 * time.Second
+
+// Options describes the whole application. Hooks start in the order that their
+// constructors run and stop in reverse, so the database is open and migrated
+// before the public listener accepts anything.
+func Options(cfg config.Config, log *zap.Logger) fx.Option {
+	return fx.Options(
+		fx.StartTimeout(startTimeout),
+		fx.StopTimeout(stopTimeout),
+		fx.WithLogger(func() fxevent.Logger { return failureLogger{log} }),
+		fx.Supply(cfg, log),
+
+		// Infrastructure
+		fx.Provide(newTelemetry, newPool, clock.System),
+
+		// Repositories, each provided as the interface that its domain defines
+		fx.Provide(
+			fx.Annotate(pgdb.NewInstanceRepository, fx.As(new(instance.Repository))),
+			fx.Annotate(pgdb.NewSetupRepository, fx.As(new(setup.Repository))),
+		),
+
+		// Domain services
+		fx.Provide(
+			fx.Annotate(auth.NewService, fx.As(new(rpc.Authenticator))),
+			instance.NewService,
+			setup.NewService,
+		),
+
+		// Transport
+		fx.Provide(newTracingInterceptor, rpc.NewAppHandler, rpc.NewServer, newHTTPHandler),
+
+		fx.Invoke(serveMetrics, serveHTTP),
+	)
+}
+
+func newTelemetry(lc fx.Lifecycle, cfg config.Config, log *zap.Logger) (*telemetry.Telemetry, error) {
+	t, err := telemetry.New(cfg, log)
+	if err != nil {
+		return nil, err
+	}
+	lc.Append(fx.StopHook(t.Shutdown))
+	return t, nil
+}
+
+func newPool(lc fx.Lifecycle, cfg config.Config, log *zap.Logger) (*pgxpool.Pool, error) {
+	pool, err := pgdb.Open(string(cfg.DatabaseURL))
+	if err != nil {
+		return nil, err
+	}
+	lc.Append(fx.StartStopHook(
+		func(ctx context.Context) error {
+			if err := pgdb.WaitReady(ctx, pool, log); err != nil {
+				return err
+			}
+			db := stdlib.OpenDBFromPool(pool)
+			defer db.Close()
+			version, err := pgdb.Migrate(ctx, db)
+			if err != nil {
+				return err
+			}
+			log.Info("database ready", zap.Int64("schema_version", version))
+			return nil
+		},
+		pool.Close,
+	))
+	return pool, nil
+}
+
+func newTracingInterceptor(t *telemetry.Telemetry) (connect.ServerInterceptor, error) {
+	return otelconnect.NewServerInterceptor(
+		otelconnect.WithTracerProvider(t.Tracer),
+		otelconnect.WithMeterProvider(t.Meter),
+	)
+}
+
+func newHTTPHandler(cfg config.Config, server *connect.Server, pool *pgxpool.Pool, log *zap.Logger) (http.Handler, error) {
+	return transport.NewHandler(cfg.InstanceURL, server, web.Assets(), pool.Ping, log)
+}
+
+func serveHTTP(lc fx.Lifecycle, sd fx.Shutdowner, cfg config.Config, handler http.Handler, log *zap.Logger) {
+	serve(lc, sd, log.With(
+		zap.String("version", buildinfo.Version),
+		zap.Stringer("instance_url", cfg.InstanceURL),
+	), "http", cfg.HTTPAddr, handler)
+}
+
+func serveMetrics(lc fx.Lifecycle, sd fx.Shutdowner, cfg config.Config, t *telemetry.Telemetry, log *zap.Logger) {
+	if !cfg.Metrics.Enabled {
+		return
+	}
+	mux := http.NewServeMux()
+	mux.Handle("GET /metrics", t.Metrics)
+	serve(lc, sd, log, "metrics", cfg.Metrics.Addr, mux)
+}
+
+// serve runs a listener for as long as the application does. If it fails later
+// on, the whole process exits with an error.
+func serve(lc fx.Lifecycle, sd fx.Shutdowner, log *zap.Logger, name, addr string, handler http.Handler) {
+	server := &http.Server{
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		ErrorLog:          zap.NewStdLog(log),
+	}
+	lc.Append(fx.StartStopHook(
+		func(ctx context.Context) error {
+			listener, err := new(net.ListenConfig).Listen(ctx, "tcp", addr)
+			if err != nil {
+				return fmt.Errorf("start %s listener: %w", name, err)
+			}
+			log.Info("listening", zap.String("server", name), zap.Stringer("addr", listener.Addr()))
+			go func() {
+				if err := server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
+					log.Error("server stopped", zap.String("server", name), zap.Error(err))
+					_ = sd.Shutdown(fx.ExitCode(1))
+				}
+			}()
+			return nil
+		},
+		server.Shutdown,
+	))
+}
+
+// failureLogger reports why the application did not start or stop cleanly. Fx
+// would otherwise also describe every constructor and repeat each failure.
+type failureLogger struct{ log *zap.Logger }
+
+func (l failureLogger) LogEvent(event fxevent.Event) {
+	switch e := event.(type) {
+	case *fxevent.Started:
+		if e.Err != nil {
+			l.log.Error("could not start", zap.Error(e.Err))
+		}
+	case *fxevent.Stopped:
+		if e.Err != nil {
+			l.log.Error("could not stop cleanly", zap.Error(e.Err))
+		}
+	}
+}
