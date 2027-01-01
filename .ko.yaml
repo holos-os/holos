@@ -1,0 +1,19 @@
+# How ko packages the server. Build with `task image`, which builds the web app
+# first and runs ko from backend/, so paths here are relative to that.
+
+# Has CA certificates and runs as user 65532.
+defaultBaseImage: gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+
+defaultPlatforms:
+  - linux/amd64
+  - linux/arm64
+
+builds:
+  - id: holos
+    main: ./cmd/holos
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - "{{.Env.GO_LDFLAGS}}"

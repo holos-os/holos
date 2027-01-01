@@ -15,6 +15,7 @@ Holos is a self-hosted personal Life OS: a Go server with an embedded React app,
 | `task e2e`         | End-to-end tests against the built server                                   |
 | `task db:reset`    | Recreate the development database. Restart `task dev` afterwards            |
 | `task build`       | Build `build/holos`, the server with the web app inside it                  |
+| `task image`       | Build the container image and load it into Docker                           |
 
 Run `pnpm` from inside `web/`, because that is where its version is pinned. Run a single Go tool from `backend/` with `go tool -modfile=tools/tools.mod <buf|sqlc|ko|air>` or `go tool -modfile=tools/golangci-lint.mod golangci-lint`.
 

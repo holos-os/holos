@@ -9,6 +9,7 @@ vars:
   TOOL: go tool -modfile=tools/tools.mod
   GOLANGCI_LINT: go tool -modfile=tools/golangci-lint.mod golangci-lint
   COMPOSE: docker compose -f deploy/dev/compose.yaml
+  IMAGE: ghcr.io/holos-os/holos
   # Protos must stay compatible with this branch.
   BREAKING_REF: '{{.BREAKING_REF | default "origin/dev"}}'
 
@@ -199,22 +200,19 @@ tasks:
     desc: Build the server with the web app inside it, at build/holos
     deps: [build:web]
     dir: backend
-    vars:
+    vars: &build-vars
       PKG: github.com/holos-os/holos/backend/internal/buildinfo
       VERSION: '{{.VERSION | default "dev"}}'
       COMMIT:
         sh: git rev-parse HEAD
       DATE:
         sh: date -u +%Y-%m-%dT%H:%M:%SZ
+      LDFLAGS: -s -w -X {{.PKG}}.Version={{.VERSION}} -X {{.PKG}}.Commit={{.COMMIT}} -X {{.PKG}}.Date={{.DATE}}
     env:
       CGO_ENABLED: "0"
     cmds:
-      - >-
-        go build -trimpath
-        -ldflags="-s -w -X {{.PKG}}.Version={{.VERSION}} -X {{.PKG}}.Commit={{.COMMIT}} -X {{.PKG}}.Date={{.DATE}}"
-        -o ../build/holos ./cmd/holos
+      - go build -trimpath -ldflags="{{.LDFLAGS}}" -o ../build/holos ./cmd/holos
 
-  # Also what an image build has to run before ko.
   build:web:
     desc: Build the web app and put it where the server embeds it
     deps: [web:install]
@@ -224,6 +222,54 @@ tasks:
       - cd web && pnpm build
       - find {{.EMBED}} -mindepth 1 -not -name .gitkeep -delete
       - cp -R web/dist/. {{.EMBED}}/
+
+  # The container image. .ko.yaml holds the settings that never vary.
+
+  image:
+    desc: Build the container image and load it into Docker as {{.IMAGE}}:dev
+    cmds:
+      - task: image:ko
+        vars:
+          ARGS: --push=false --tarball=../build/image.tar --platform=linux/$(go env GOARCH) --tags=dev
+      - docker load --input build/image.tar
+
+  image:check:
+    desc: Build the container image for every platform without publishing it
+    cmds:
+      - task: image:ko
+        vars:
+          ARGS: --push=false
+
+  image:publish:
+    desc: Publish the container image. Only the release workflow runs this
+    requires:
+      vars: [VERSION, TAGS]
+    cmds:
+      - task: image:ko
+        vars:
+          VERSION: "{{.VERSION}}"
+          ARGS: --tags={{.TAGS}}
+
+  image:ko:
+    internal: true
+    deps: [build:web]
+    dir: backend
+    vars: *build-vars
+    env:
+      KO_CONFIG_PATH: ../.ko.yaml
+      KO_DOCKER_REPO: "{{.IMAGE}}"
+      GO_LDFLAGS: "{{.LDFLAGS}}"
+      # The creation time of the image.
+      SOURCE_DATE_EPOCH:
+        sh: date +%s
+    cmds:
+      - mkdir -p ../build
+      - >-
+        {{.TOOL}} ko build ./cmd/holos --bare {{.ARGS}}
+        --image-label=org.opencontainers.image.source=https://github.com/holos-os/holos
+        --image-label=org.opencontainers.image.version={{.VERSION}}
+        --image-label=org.opencontainers.image.revision={{.COMMIT}}
+        --image-label=org.opencontainers.image.licenses=MIT
 
   e2e:
     desc: Run the end-to-end tests against the built server
