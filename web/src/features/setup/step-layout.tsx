@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 
 import { EntryLayout } from "@/components/entry-layout";
 import { describeUser } from "@/components/shell/user-menu";
@@ -37,7 +37,6 @@ export function StepLayout({
   onSubmit,
   onBack,
 }: StepLayoutProps) {
-  useFocusOnNextStep();
   return (
     <EntryLayout title={title} above={<Progress step={step} />} footer={<SignedInAs />}>
       <p className="mt-1.5 text-pretty text-muted-foreground">{description}</p>
@@ -69,7 +68,7 @@ export function StepLayout({
 function Progress({ step }: { step: StepLayoutProps["step"] }) {
   const current = steps.indexOf(step);
   return (
-    <ol aria-label="Setup steps" className="grid grid-cols-4 gap-1.5">
+    <ol aria-label="Setup steps" className="@container grid grid-cols-4 gap-1.5">
       {steps.map((label, index) => (
         <li
           key={label}
@@ -83,7 +82,13 @@ function Progress({ step }: { step: StepLayoutProps["step"] }) {
             aria-hidden
             className={cn("h-1 rounded-full bg-border", index <= current && "bg-primary")}
           />
-          <span className="flex items-center gap-1">
+          <span
+            className={cn(
+              "flex items-center gap-1",
+              // Where the labels would overlap, only the current one is shown.
+              index !== current && "@max-[21.5rem]:sr-only",
+            )}
+          >
             {label}
             {index < current && (
               <>
@@ -110,12 +115,4 @@ function SignedInAs() {
       </Button>
     </div>
   );
-}
-
-/** Steps replace each other without a navigation, which would move the focus. */
-function useFocusOnNextStep() {
-  const isFirst = useRef(!document.activeElement || document.activeElement === document.body);
-  useEffect(() => {
-    if (!isFirst.current) document.querySelector("h1")?.focus();
-  }, []);
 }

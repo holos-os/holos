@@ -76,7 +76,7 @@ export function AccentStep({ onDone }: { onDone: () => void }) {
     >
       <Fieldset render={<RadioGroup value={accent} onValueChange={(hex) => change(hex)} />}>
         <FieldsetLegend>Colour</FieldsetLegend>
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+        <div className="grid grid-cols-4 gap-2 sm:not-pointer-coarse:grid-cols-8">
           {presets.map(({ name, hex }) => (
             <Radio.Root
               key={hex}

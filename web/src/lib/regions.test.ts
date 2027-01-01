@@ -28,7 +28,7 @@ describe("searching countries", () => {
 });
 
 test("time zones are found by the start of the city", () => {
-  const zones = timeZoneOptions(new Date("2027-07-01T00:00:00Z"));
+  const zones = timeZoneOptions(new Date("2027-07-01T00:00:00Z"), "Europe/London");
   const search = (query: string) =>
     zones.filter((option) => matchesOption(option, query)).map(({ value }) => value);
   expect(search("new york")).toEqual(["America/New_York"]);
@@ -37,6 +37,11 @@ test("time zones are found by the start of the city", () => {
   expect(zones.find(({ value }) => value === "Europe/London")?.detail).toBe("UTC+01:00");
   expect(zones.filter(({ value }) => value === "UTC")).toHaveLength(1);
   expect(zones.map(({ value }) => value)).not.toContain("Asia/Calcutta");
+});
+
+test.each(["Etc/GMT+5", "Asia/Kolkata", "UTC"])("%s is listed once if it is in use", (zone) => {
+  const zones = timeZoneOptions(new Date("2027-07-01T00:00:00Z"), zone);
+  expect(zones.filter(({ value }) => value === zone)).toHaveLength(1);
 });
 
 describe("suggestions from the browser", () => {

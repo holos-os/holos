@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { SetupStep } from "@/gen/holos/setup/v1/setup_pb";
+import { SetupState, SetupStep } from "@/gen/holos/setup/v1/setup_pb";
 import { useAppState } from "@/lib/app-state";
 
 import { AccentStep } from "./accent-step";
@@ -10,13 +10,19 @@ import { PreferencesStep } from "./preferences-step";
 
 /** Takes the administrator from an empty instance to a usable one. */
 export function Setup({ signInError }: { signInError?: string }) {
-  const { viewer } = useAppState();
+  const { setupState, viewer } = useAppState();
   // The server knows how far setup got. An earlier step can be opened again.
   const [revisited, setRevisited] = useState<SetupStep>();
-  if (!viewer) return <AccountStep signInError={signInError} />;
+  const step = revisited ?? viewer?.setupStep;
+  useFocusOnNextStep(step);
+  if (setupState === SetupState.BOOTSTRAP_REQUIRED) {
+    return <AccountStep signInError={signInError} />;
+  }
+  // Setup or the session has just ended, and the root route is about to leave this page.
+  if (setupState !== SetupState.IN_PROGRESS || !viewer) return null;
 
   const next = () => setRevisited(undefined);
-  switch (revisited ?? viewer.setupStep) {
+  switch (step) {
     case SetupStep.PREFERENCES:
       return (
         <PreferencesStep onDone={next} onBack={() => setRevisited(SetupStep.INSTANCE_SETTINGS)} />
@@ -33,4 +39,14 @@ export function Setup({ signInError }: { signInError?: string }) {
         />
       );
   }
+}
+
+/** Steps replace each other without a navigation, which would move the focus. */
+function useFocusOnNextStep(step: SetupStep | undefined) {
+  const last = useRef(step);
+  useEffect(() => {
+    if (last.current === step) return;
+    last.current = step;
+    document.querySelector("h1")?.focus();
+  }, [step]);
 }

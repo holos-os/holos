@@ -87,7 +87,7 @@ export function PreferencesStep({ onDone, onBack }: { onDone: () => void; onBack
   useAppearancePreview({ theme: values.theme });
 
   const [countries] = useState(countryOptions);
-  const [timeZones] = useState(() => timeZoneOptions(new Date()));
+  const [timeZones] = useState(() => timeZoneOptions(new Date(), values.timeZone));
 
   const { mutateAsync: updatePreferences } = useMutation(
     PreferencesService.method.updatePreferences,

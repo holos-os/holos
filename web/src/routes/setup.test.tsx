@@ -1,6 +1,6 @@
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 
@@ -22,6 +22,16 @@ vi.mock(import("@/lib/redirects"), async (original) => ({
   ...(await original()),
   leaveTo: vi.fn<(url: string) => void>(),
 }));
+
+/** Whether an element was ever there, if only for a moment. */
+function watchFor(find: () => HTMLElement | null) {
+  const seen = { current: find() !== null };
+  const observer = new MutationObserver(() => {
+    seen.current ||= find() !== null;
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  return seen;
+}
 
 test("the bootstrap token leads to the identity provider", async () => {
   const beginSetup = vi.fn<(request: BeginSetupRequest) => { redirectUrl: string }>(
@@ -123,8 +133,11 @@ test("setup goes from the accent colour to the dashboard", async () => {
   expect(document.documentElement.classList.contains("dark")).toBe(true);
   await user.click(screen.getByRole("button", { name: "Continue" }));
 
-  await user.click(await screen.findByRole("button", { name: "Finish setup" }));
+  const finish = await screen.findByRole("button", { name: "Finish setup" });
+  const colourAgain = watchFor(() => screen.queryByLabelText("Or any other colour"));
+  await user.click(finish);
   expect(await screen.findByText("Nothing on your calendar today")).toBeTruthy();
+  expect(colourAgain.current).toBe(false);
   expect(saved).toEqual(["#16a34a", { country: "NL", theme: Theme.DARK }]);
 });
 
@@ -139,4 +152,53 @@ test("setup resumes at the server's step and shows its errors", async () => {
   });
   await userEvent.click(await screen.findByRole("button", { name: "Finish setup" }));
   expect((await screen.findByRole("alert")).textContent).toBe("Finish the earlier steps first.");
+});
+
+test("a step that fails because setup has moved on gives way to what comes next", async () => {
+  let state: MessageInitShape<typeof GetAppStateResponseSchema> = appStates.settingUp(
+    SetupStep.FINISH,
+  );
+  renderApp("/", ({ service }) => {
+    service(AppService, { getAppState: () => state });
+    service(SetupService, {
+      completeSetupStep: () => {
+        state = appStates.admin; // Finished in another tab.
+        throw new ConnectError("Setup is already finished.", Code.FailedPrecondition);
+      },
+    });
+    service(DashboardService, { getDashboard: () => ({ today: "2027-01-01" }) });
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Finish setup" }));
+  expect(await screen.findByText("Nothing on your calendar today")).toBeTruthy();
+});
+
+test("going back moves the focus to the heading, as in Safari", async () => {
+  renderApp("/", ({ service }) => {
+    service(AppService, { getAppState: () => appStates.settingUp(SetupStep.PREFERENCES) });
+  });
+  // Safari does not focus a button that is clicked, and neither does fireEvent.
+  fireEvent.click(await screen.findByRole("button", { name: "Back" }));
+  const heading = await screen.findByRole("heading", { name: "Choose an accent colour" });
+  expect(document.activeElement).toBe(heading);
+});
+
+test("a session that ends during setup leaves no preview and no bootstrap page", async () => {
+  let isSignedIn = true;
+  const { queryClient } = renderApp("/", ({ service }) => {
+    service(AppService, {
+      getAppState: () =>
+        isSignedIn
+          ? appStates.settingUp(SetupStep.PREFERENCES)
+          : { ...appStates.signedOut, setupState: SetupState.IN_PROGRESS },
+    });
+  });
+  const { classList } = document.documentElement;
+  await userEvent.click(await screen.findByRole("radio", { name: "Dark" }));
+  expect(classList.contains("dark")).toBe(true);
+  const token = watchFor(() => screen.queryByLabelText("Bootstrap token"));
+  isSignedIn = false;
+  await queryClient.invalidateQueries();
+  expect((await screen.findByRole("alert")).textContent).toContain("Your session has ended");
+  expect(token.current).toBe(false);
+  expect(classList.contains("dark")).toBe(false);
 });

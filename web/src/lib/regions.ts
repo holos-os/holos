@@ -36,6 +36,8 @@ const renamedZones: Record<string, string> = {
   "Asia/Saigon": "Asia/Ho_Chi_Minh",
   "Atlantic/Faeroe": "Atlantic/Faroe",
   "Europe/Kiev": "Europe/Kyiv",
+  // What Chromium says when it cannot tell.
+  "Etc/Unknown": "UTC",
 };
 
 export function countryOptions(): Option[] {
@@ -69,9 +71,14 @@ export function timeZonesOf(country: string): string[] {
   return locale.getTimeZones?.() ?? locale.timeZones ?? [];
 }
 
-/** Every time zone, with its offset at the given moment. */
-export function timeZoneOptions(now: Date): Option[] {
-  return ["UTC", ...Intl.supportedValuesOf("timeZone").filter((zone) => zone !== "UTC")]
+/**
+ * Every time zone, with its offset at the given moment. Browsers leave some out,
+ * such as Etc/GMT+5, so the current one is added if it is missing.
+ */
+export function timeZoneOptions(now: Date, current: string): Option[] {
+  const zones = new Set(["UTC", ...Intl.supportedValuesOf("timeZone")]);
+  if (![...zones].map(currentZoneName).includes(current)) zones.add(current);
+  return [...zones]
     .map((zone) => {
       const value = currentZoneName(zone);
       return {
