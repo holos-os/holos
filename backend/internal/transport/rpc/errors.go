@@ -7,6 +7,7 @@ import (
 	"runtime/debug"
 	"time"
 
+	"buf.build/go/protovalidate"
 	"connectrpc.com/connect/v2"
 	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
@@ -24,6 +25,10 @@ var faultCodes = map[fault.Kind]connect.Code{
 	fault.Unavailable:        connect.CodeUnavailable,
 }
 
+// errUnreadable stands in for the errors of a decoder, which quote the request
+// and with it possibly a secret.
+var errUnreadable = fault.New(fault.Invalid, "The request could not be read.")
+
 // errorInterceptor logs each call and decides what the caller learns about a
 // failure. It also turns panics into errors.
 func errorInterceptor(log *zap.Logger) connect.ServerInterceptor {
@@ -31,6 +36,9 @@ func errorInterceptor(log *zap.Logger) connect.ServerInterceptor {
 		return func(ctx context.Context, spec connect.Spec, stream connect.ServerStream) error {
 			start := time.Now()
 			err := recovered(func() error { return next(ctx, spec, stream) })
+			if isUnreadable(err) {
+				err = errUnreadable
+			}
 			public := publicError(err)
 
 			fields := []zap.Field{
@@ -50,6 +58,17 @@ func errorInterceptor(log *zap.Logger) connect.ServerInterceptor {
 			return public
 		}
 	}
+}
+
+// isUnreadable reports whether Connect refused a request before validation.
+// Connect has no error type for this, but handlers return only fault errors.
+func isUnreadable(err error) bool {
+	ce, ok := errors.AsType[*connect.Error](err)
+	if !ok || ce.Code() != connect.CodeInvalidArgument {
+		return false
+	}
+	_, invalid := errors.AsType[*protovalidate.ValidationError](err)
+	return !invalid
 }
 
 // publicError returns the error to send, or nil if err is nil. Only errors that

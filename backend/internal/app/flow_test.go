@@ -381,6 +381,10 @@ func TestSecretsStayOutOfLogsAndTheDatabase(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 
+	if got := b.post(t, "/api/holos.setup.v1.SetupService/BeginSetup", `{"bootstrapToken": mistyped-guess}`); got != 400 {
+		t.Errorf("malformed JSON: status %d", got)
+	}
+
 	callback, _ := url.Parse(i.provider.SignIn(b.beginSetup(t), olive))
 	b.visit(t, callback.String())
 	b.visit(t, callback.String()) // Fails, and failures are what gets logged.
@@ -389,12 +393,14 @@ func TestSecretsStayOutOfLogsAndTheDatabase(t *testing.T) {
 	session := b.cookie(cookies.Session)
 
 	logs := i.logs.String()
-	if !strings.Contains(logs, "sign-in refused") || !strings.Contains(logs, "wrong nonce") {
+	if !strings.Contains(logs, "sign-in refused") || !strings.Contains(logs, "wrong nonce") ||
+		!strings.Contains(logs, "The request could not be read.") {
 		t.Fatalf("the failures are missing from the logs:\n%s", logs)
 	}
 	for name, secret := range map[string]string{
 		"bootstrap token": bootstrapToken,
 		"wrong guess":     "a-wrong-guess",
+		"malformed guess": "mistyped",
 		"client secret":   oidctest.ClientSecret,
 		"session token":   session,
 		"state":           callback.Query().Get("state"),

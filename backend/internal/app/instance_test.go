@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -145,6 +146,30 @@ func (b *browser) visit(t *testing.T, address string, headers ...string) string 
 		t.Fatalf("GET %s: status %d", address, res.StatusCode)
 	}
 	return res.Header.Get("Location")
+}
+
+// post sends JSON as it is, checks that the response does not repeat it, and
+// returns the status.
+func (b *browser) post(t *testing.T, path, body string) int {
+	t.Helper()
+	r, err := http.NewRequestWithContext(t.Context(), http.MethodPost, b.instance.url+path, strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Header.Set("Content-Type", "application/json")
+	res, err := b.http.Do(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	answer, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(answer), "mistyped") {
+		t.Errorf("the response repeats the request: %s", answer)
+	}
+	return res.StatusCode
 }
 
 // signIn goes through the whole flow and returns where it ends.
