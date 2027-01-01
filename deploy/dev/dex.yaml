@@ -1,5 +1,6 @@
-# The identity provider for local development. Both passwords are "password".
-issuer: http://localhost:5556/dex
+# The identity provider for local development and the end-to-end tests. Both
+# passwords are "password". Dex fills in the URLs, which compose.yaml sets.
+issuer: "{{ .Env.ISSUER_URL }}"
 
 storage:
   type: memory
@@ -15,7 +16,7 @@ staticClients:
     secret: holos-dev-only
     name: Holos
     redirectURIs:
-      - http://localhost:5173/auth/callback
+      - "{{ .Env.HOLOS_URL }}/auth/callback"
 
 enablePasswordDB: true
 staticPasswords:
