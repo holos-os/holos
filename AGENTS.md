@@ -45,7 +45,11 @@ backend/internal/transport/   HTTP routes, sign-in redirects, security headers a
 backend/tools/                pinned Go tools
 web/src/gen/                  generated from protos
 web/src/routes/               pages, one file per route
-web/src/components/ui/        shadcn/ui components
+web/src/features/<x>/         what a page is made of
+web/src/components/           shared between features
+  shell/                      navigation, account menu and connection banner
+  ui/                         controls, based on shadcn/ui and Base UI
+web/src/lib/                  logic and hooks without markup
 deploy/compose.yaml           example for operators
 deploy/dev/                   services and settings for `task dev`
 .github/                      workflows, and the script that chooses image tags
@@ -111,16 +115,29 @@ Queries take the current time as an argument, so that tests can choose it. Domai
 
 - `web/src/lib/app-state.ts` loads the app state before the first render. Routes read it from `context.appState`.
 - Call RPCs with the hooks from `@connectrpc/connect-query` and the generated service descriptors.
-- Add a component with `pnpm exec shadcn add <name>`.
+- Add a component with `pnpm exec shadcn add <name>`, then make it use the tokens and controls below.
+- Pages that need a session live in `web/src/routes/_app/` and render a `Page`, which sets the heading, width and browser title. Navigating moves focus to its `h1`.
+- List a new module in `web/src/lib/modules.ts`, and set `available` once it works.
+- Put what an RPC returned into the app state with `useUpdateAppState`. The theme, the accent, redirects and the end of a session all follow from it.
 - The server owns `/api`, `/auth`, `/healthz` and `/readyz`. Every other path is a page.
 - The content security policy allows only same-origin resources and no inline scripts. Vite does not apply it, so check with `task build`.
+
+### Design
+
+- `web/src/styles.css` defines every token. Colours use `light-dark()`, so use tokens instead of `dark:`. Body text is `text-sm`.
+- Controls and menu rows are `h-control` or `min-h-control` tall: 32px with a mouse, 44px by touch.
+- The accent is for the main action, the selection, focus and the current time. Use `primary` for fills, `primary-text` for text and icons, and `primary-soft` behind a selection. `lib/accent.ts` keeps them legible for any colour. Pass stored colours, such as an event's, through `visibleColor`.
+- Lists are rows between hairlines, not cards. Floating things have a border and a shadow.
+- Use `EmptyState`, `LoadError` and `Alert` for states, and `toast` only for the failure of an action that has no place on the page.
+- Format dates and times with `lib/datetime.ts`. Keep all-day dates as `IsoDate` strings. Turning one into a `Date` can move it to another day.
+- Use transitions of 200ms or less, and only to show a change of state. Nothing animates when it is opened from the keyboard.
 
 ## Tests
 
 - `pgtest.New(t)` returns a pool on a fresh, migrated database. Call `t.Parallel()` in tests that use it.
 - `internal/app` tests run the whole server with a fake identity provider and a clock that the test moves.
 - Handler tests call the real interceptors through `connectinprocess`, as `internal/transport/rpc/rpc_test.go` does.
-- `renderApp` in `web/src/test/render-app.tsx` renders the whole app with fake services.
+- `renderApp` in `web/src/test/render-app.tsx` renders the whole app with fake services, and `fixtures.ts` has app states for it.
 - Add a regression test with every bug fix.
 
 ## Conventions
