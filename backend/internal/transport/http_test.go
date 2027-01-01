@@ -75,6 +75,29 @@ func TestRoutes(t *testing.T) {
 	}
 }
 
+func TestGateAnswersUntilItOpens(t *testing.T) {
+	var gate transport.Gate
+	status := func(path string) int {
+		w := httptest.NewRecorder()
+		gate.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Header().Get("X-Content-Type-Options") == "" {
+			t.Errorf("%s has no security headers", path)
+		}
+		return w.Code
+	}
+	for path, want := range map[string]int{"/healthz": 200, "/readyz": 503, "/": 503, rpcPath: 503, "/auth/login": 503} {
+		if got := status(path); got != want {
+			t.Errorf("%s before opening: got %d, want %d", path, got, want)
+		}
+	}
+	gate.Open(newHandler(t, func(context.Context) error { return nil }))
+	for _, path := range []string{"/healthz", "/readyz", "/"} {
+		if got := status(path); got != 200 {
+			t.Errorf("%s after opening: got %d", path, got)
+		}
+	}
+}
+
 func TestAssetsAreCompressed(t *testing.T) {
 	h := newHandler(t, nil)
 	w := httptest.NewRecorder()

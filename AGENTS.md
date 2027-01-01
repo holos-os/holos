@@ -107,7 +107,7 @@ Return a `fault.Error` when the caller should learn what went wrong. Declare it 
 
 ## Database
 
-Until the first release there is one migration, `00001_initial.sql`. Edit it in place, then run `task gen` and `task db:reset`. Migrations run when the server starts, and it refuses to start if the schema is newer than it knows.
+Until the first release there is one migration, `00001_initial.sql`. Edit it in place, then run `task gen` and `task db:reset`. Migrations run when the server starts. Until they finish, `transport.Gate` answers `/healthz` with 200 and everything else with 503. The server refuses to start if the schema is newer than it knows.
 
 Queries take the current time as an argument, so that tests can choose it. Domain code gets the time from an injected `clock.Clock`. For several statements that belong together, use one repository method that wraps them in `pgx.BeginFunc`.
 

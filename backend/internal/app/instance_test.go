@@ -16,8 +16,6 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/fx"
-	"go.uber.org/zap"
-	"go.uber.org/zap/zapcore"
 
 	appv1 "github.com/holos-os/holos/backend/gen/holos/app/v1"
 	"github.com/holos-os/holos/backend/gen/holos/app/v1/appv1connect"
@@ -82,8 +80,7 @@ func newInstance(t *testing.T) *instance {
 			Scopes:       []string{"openid", "profile", "email"},
 		},
 	}
-	log := zap.New(zapcore.NewCore(zapcore.NewJSONEncoder(zap.NewProductionEncoderConfig()), i.logs, zap.DebugLevel))
-	server := fx.New(app.Options(i.cfg, log), fx.Replace(clock.Clock(i.clock.Now)), fx.Populate(&handler))
+	server := fx.New(app.Options(i.cfg, jsonLogger(i.logs)), fx.Replace(clock.Clock(i.clock.Now)), fx.Populate(&handler))
 	if err := server.Start(t.Context()); err != nil {
 		t.Fatal(err)
 	}

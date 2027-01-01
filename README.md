@@ -47,7 +47,7 @@ All settings are environment variables. [.env.example](.env.example) describes e
 
 ## Upgrade
 
-Replace the container with one from a newer image. Holos migrates the database when it starts, before it accepts requests. If a migration fails, it logs the error and exits.
+Replace the container with one from a newer image. Holos migrates the database when it starts. Until that is done, `/healthz` succeeds and every other path answers with status 503. If a migration fails, it logs the error and exits.
 
 Holos refuses to start when the database was migrated by a newer version, so you cannot go back to an older image afterwards. Until the first release, the database schema can also change without a migration, and then you have to start again with an empty database.
 

@@ -39,11 +39,20 @@ import (
 // Migrations run during start, and a large one may take a while.
 const startTimeout = 15 * time.Minute
 
-const stopTimeout = 20 * time.Second
+// Docker kills a container 10 seconds after asking it to stop. Everything has to
+// fit into that, so no single step may use it up.
+const (
+	stopTimeout = 9 * time.Second
+	// drainTimeout is how long requests may take to finish.
+	drainTimeout = 5 * time.Second
+	// flushTimeout is how long sending the last telemetry may take.
+	flushTimeout = 2 * time.Second
+)
 
 // Options describes the whole application. Hooks start in the order that their
-// constructors run and stop in reverse, so the database is open and migrated
-// before the public listener accepts anything.
+// constructors run and stop in reverse. The public listener comes first, so that
+// /healthz works during migrations, and the application's handler is the last to
+// start and the first to stop.
 func Options(cfg config.Config, log *zap.Logger) fx.Option {
 	return fx.Options(
 		fx.StartTimeout(startTimeout),
@@ -86,9 +95,10 @@ func Options(cfg config.Config, log *zap.Logger) fx.Option {
 			rpc.NewServer,
 			newLoginHandler,
 			newHTTPHandler,
+			newPublicServer,
 		),
 
-		fx.Invoke(serveMetrics, checkBootstrapToken, cleanUp, serveHTTP),
+		fx.Invoke(func(*publicServer) {}, serveMetrics, checkBootstrapToken, cleanUp, serveApplication),
 	)
 }
 
@@ -97,7 +107,13 @@ func newTelemetry(lc fx.Lifecycle, cfg config.Config, log *zap.Logger) (*telemet
 	if err != nil {
 		return nil, err
 	}
-	lc.Append(fx.StopHook(t.Shutdown))
+	lc.Append(fx.StopHook(func(ctx context.Context) {
+		ctx, cancel := context.WithTimeout(ctx, flushTimeout)
+		defer cancel()
+		if err := t.Shutdown(ctx); err != nil {
+			log.Warn("could not send the last telemetry", zap.Error(err))
+		}
+	}))
 	return t, nil
 }
 
@@ -174,11 +190,34 @@ func cleanUp(lc fx.Lifecycle, a *auth.Service, log *zap.Logger) {
 	))
 }
 
-func serveHTTP(lc fx.Lifecycle, sd fx.Shutdowner, cfg config.Config, handler http.Handler, log *zap.Logger) {
-	serve(lc, sd, log.With(
+type publicServer struct {
+	*http.Server
+	gate *transport.Gate
+}
+
+func newPublicServer(lc fx.Lifecycle, sd fx.Shutdowner, cfg config.Config, log *zap.Logger) *publicServer {
+	gate := new(transport.Gate)
+	return &publicServer{gate: gate, Server: serve(lc, sd, log.With(
 		zap.String("version", buildinfo.Version),
 		zap.Stringer("instance_url", cfg.InstanceURL),
-	), "http", cfg.HTTPAddr, handler)
+	), "http", cfg.HTTPAddr, gate)}
+}
+
+// serveApplication lets requests in once everything else has started. They end
+// before anything that they use stops.
+func serveApplication(lc fx.Lifecycle, server *publicServer, handler http.Handler, log *zap.Logger) {
+	lc.Append(fx.StartStopHook(
+		func() { server.gate.Open(handler) },
+		func(ctx context.Context) error {
+			ctx, cancel := context.WithTimeout(ctx, drainTimeout)
+			defer cancel()
+			if err := server.Shutdown(ctx); err != nil {
+				log.Warn("closing connections that are still busy", zap.Error(err))
+				return server.Close()
+			}
+			return nil
+		},
+	))
 }
 
 func serveMetrics(lc fx.Lifecycle, sd fx.Shutdowner, cfg config.Config, t *telemetry.Telemetry, log *zap.Logger) {
@@ -191,8 +230,8 @@ func serveMetrics(lc fx.Lifecycle, sd fx.Shutdowner, cfg config.Config, t *telem
 }
 
 // serve runs a listener for as long as the application does. If it fails later
-// on, the whole process exits with an error.
-func serve(lc fx.Lifecycle, sd fx.Shutdowner, log *zap.Logger, name, addr string, handler http.Handler) {
+// on, the whole process exits with an error. Stopping does not wait for requests.
+func serve(lc fx.Lifecycle, sd fx.Shutdowner, log *zap.Logger, name, addr string, handler http.Handler) *http.Server {
 	server := &http.Server{
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
@@ -216,8 +255,9 @@ func serve(lc fx.Lifecycle, sd fx.Shutdowner, log *zap.Logger, name, addr string
 			}()
 			return nil
 		},
-		server.Shutdown,
+		server.Close,
 	))
+	return server
 }
 
 // failureLogger reports why the application did not start or stop cleanly. Fx

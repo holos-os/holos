@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/url"
+	"sync/atomic"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -30,7 +31,7 @@ func NewHandler(instanceURL *url.URL, server *connect.Server, login *LoginHandle
 	mux := http.NewServeMux()
 	mux.Handle(RPCPrefix+"/", noStore(http.StripPrefix(RPCPrefix, rpc)))
 	mux.Handle("/auth/", noStore(login.routes()))
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
+	mux.HandleFunc("GET /healthz", alive)
 	mux.Handle("GET /readyz", readiness(ping, log))
 	mux.Handle("/", web.Handler(assets))
 
@@ -43,8 +44,34 @@ func NewHandler(instanceURL *url.URL, server *connect.Server, login *LoginHandle
 	return securityHeaders(csrf.Handler(mux)), nil
 }
 
-// readiness needs to check only the database, because the listener does not
-// open until migrations have finished.
+// Gate answers the public listener while the server starts. Only /healthz works
+// until Open, so nothing touches the database before it is migrated.
+type Gate struct{ open atomic.Pointer[http.Handler] }
+
+// Open passes every request to next from now on.
+func (g *Gate) Open(next http.Handler) { g.open.Store(&next) }
+
+func (g *Gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if next := g.open.Load(); next != nil {
+		(*next).ServeHTTP(w, r)
+		return
+	}
+	starting.ServeHTTP(w, r)
+}
+
+var starting = func() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", alive)
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "Holos is starting. Try again shortly.", http.StatusServiceUnavailable)
+	})
+	return securityHeaders(noStore(mux))
+}()
+
+func alive(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") }
+
+// readiness needs to check only the database, because Gate answers until
+// migrations have finished.
 func readiness(ping func(context.Context) error, log *zap.Logger) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
