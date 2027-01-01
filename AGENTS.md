@@ -42,6 +42,7 @@ backend/tools/                pinned Go tools
 web/src/gen/                  generated from protos
 web/src/routes/               pages, one file per route
 web/src/components/ui/        shadcn/ui components
+deploy/compose.yaml           example for operators
 deploy/dev/                   services and settings for `task dev`
 .github/                      workflows, and the script that chooses image tags
 ```
