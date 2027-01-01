@@ -85,7 +85,7 @@ Publishing a GitHub release builds the image for both architectures and pushes i
 | `v1`            | The highest `v1.x.x` release              |
 | The commit hash | The latest release built from that commit |
 
-`v1` and `v1.2` never move backwards. If `v1.3.0` exists, publishing the fix `v1.2.4` moves `v1.2` but leaves `v1` alone. Pre-releases move neither. A release is a pre-release if its version has a suffix or if it is marked as one on GitHub.
+`v1` and `v1.2` never move backwards. If `v1.3.0` exists, publishing the fix `v1.2.4` moves `v1.2` but leaves `v1` alone. Pre-releases move neither. A release is a pre-release if its version has a suffix or if it is marked as one on GitHub. Removing that mark from a version without a suffix builds the image again and moves the tags like any other release.
 
 ## Licence
 

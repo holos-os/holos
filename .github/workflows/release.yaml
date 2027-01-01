@@ -1,8 +1,11 @@
 name: Release
 
+# GitHub sends "published" for every release, and "released" for a full release
+# as well as for a pre-release that becomes one. "prereleased" is no use because
+# it leaves out pre-releases that were drafts before.
 on:
   release:
-    types: [published]
+    types: [published, released]
 
 # One release at a time, because each one looks at the others to decide which
 # tags to move. Releases that are published together wait for their turn.
@@ -14,6 +17,8 @@ permissions: {}
 
 jobs:
   image:
+    # Publishing a full release sends both events, and this ignores the first.
+    if: github.event.action == 'released' || github.event.release.prerelease
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 20
     permissions:
