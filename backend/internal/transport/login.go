@@ -34,7 +34,11 @@ var loginErrorCodes = map[error]string{
 
 const loginFailed = "failed"
 
-const maxUserAgentLength = 512
+const (
+	maxUserAgentLength = 512
+	// maxProviderErrorLength is far more than any error code of OAuth needs.
+	maxProviderErrorLength = 100
+)
 
 // LoginHandler serves the redirects to and from the identity provider.
 type LoginHandler struct {
@@ -136,12 +140,21 @@ func (h *LoginHandler) callback(w http.ResponseWriter, r *http.Request) (string,
 	})
 	if err != nil {
 		if providerError != "" {
-			err = fmt.Errorf("%w: %q", err, providerError)
+			err = fmt.Errorf("%w: %q", err, shortened(providerError))
 		}
 		return "", err
 	}
 	http.SetCookie(w, cookies.SetSession(signedIn.SessionToken))
 	return signedIn.ReturnPath, nil
+}
+
+// shortened makes the provider's error fit to log, because anybody can put
+// anything in the address.
+func shortened(providerError string) string {
+	if len(providerError) <= maxProviderErrorLength {
+		return providerError
+	}
+	return strings.ToValidUTF8(providerError[:maxProviderErrorLength], "") + "…"
 }
 
 // userAgent returns the header in a form that the database accepts.

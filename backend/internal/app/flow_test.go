@@ -295,6 +295,14 @@ func TestCallbackAcceptsOnlyItsOwnSignIn(t *testing.T) {
 			t.Errorf("led to %s", got)
 		}
 	})
+	t.Run("endless error", func(t *testing.T) {
+		b := i.newBrowser(t)
+		authorization, _ := url.Parse(b.visit(t, "/auth/login"))
+		b.visit(t, "/auth/callback?error="+strings.Repeat("x", 5000)+"&state="+authorization.Query().Get("state"))
+		if logs := i.logs.String(); !strings.Contains(logs, "xxx…") || strings.Contains(logs, strings.Repeat("x", 101)) {
+			t.Error("the log does not have the start of the error, or has too much of it")
+		}
+	})
 }
 
 func TestProviderOutage(t *testing.T) {
