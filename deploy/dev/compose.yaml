@@ -1,0 +1,63 @@
+# Backing services for `task dev`. Everything here is for local development
+# only: the credentials are public and every port is bound to loopback.
+name: holos-dev
+
+services:
+  postgres:
+    # Keep in step with backend/internal/pgdb/pgtest/pgtest.go.
+    image: postgres:18.7-alpine3.25@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    environment:
+      POSTGRES_USER: holos
+      POSTGRES_PASSWORD: holos
+      POSTGRES_DB: holos
+    ports:
+      - 127.0.0.1:54329:5432
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      # The temporary server that initialises the volume has no TCP listener, so
+      # asking over TCP waits for the real one.
+      test: [CMD, pg_isready, --host=127.0.0.1, --username=holos, --dbname=holos]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  garage:
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
+    # These flags create the cluster layout, the key and the bucket on first
+    # start and leave them alone afterwards.
+    command: [/garage, server, --single-node, --default-bucket]
+    environment:
+      GARAGE_RPC_SECRET: 686f6c6f732d6465762d6f6e6c792d686f6c6f732d6465762d6f6e6c792d3030
+      GARAGE_DEFAULT_ACCESS_KEY: GK686f6c6f732d6465762d6f6e
+      GARAGE_DEFAULT_SECRET_KEY: 686f6c6f732d6465762d6f6e6c792d736563726574686f6c6f732d6465762d30
+      GARAGE_DEFAULT_BUCKET: holos
+      RUST_LOG: garage=warn
+    ports:
+      - 127.0.0.1:3900:3900
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage:/var/lib/garage
+    healthcheck:
+      # Succeeds once the bucket exists, which is the last thing to be created.
+      test: [CMD, /garage, bucket, info, holos]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  dex:
+    image: dexidp/dex:v2.46.1-alpine@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
+    command: [dex, serve, /etc/dex/holos.yaml]
+    ports:
+      - 127.0.0.1:5556:5556
+    volumes:
+      - ./dex.yaml:/etc/dex/holos.yaml:ro
+    healthcheck:
+      test: [CMD, wget, -qO, /dev/null, http://127.0.0.1:5556/dex/.well-known/openid-configuration]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres:
+  garage:
