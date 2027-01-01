@@ -4,6 +4,7 @@ import (
 	"errors"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/stdlib"
 
@@ -31,6 +32,43 @@ func TestFreshInstance(t *testing.T) {
 	}
 	if want := (setup.Progress{Step: setup.StepInstanceSettings}); progress != want {
 		t.Errorf("progress: got %+v, want %+v", progress, want)
+	}
+}
+
+func TestSetupProgressChangesTakeTurns(t *testing.T) {
+	t.Parallel()
+	pool := pgtest.New(t)
+	repo := pgdb.NewSetupRepository(pool)
+	ctx := t.Context()
+
+	seenBySecond := make(chan setup.Step, 1)
+	var wg sync.WaitGroup
+	_, err := repo.UpdateProgress(ctx, func(p setup.Progress) (setup.Progress, error) {
+		wg.Go(func() {
+			if _, err := repo.UpdateProgress(ctx, func(p setup.Progress) (setup.Progress, error) {
+				seenBySecond <- p.Step
+				return p, nil
+			}); err != nil {
+				t.Error(err)
+			}
+		})
+		// Goes on once the second change waits, or has wrongly begun.
+		for waiting := false; !waiting && len(seenBySecond) == 0; time.Sleep(time.Millisecond) {
+			if err := pool.QueryRow(ctx, `SELECT EXISTS (
+				SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'
+			)`).Scan(&waiting); err != nil {
+				return p, err
+			}
+		}
+		p.Step = setup.StepPreferences
+		return p, nil
+	})
+	wg.Wait()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := <-seenBySecond; got != setup.StepPreferences {
+		t.Errorf("the second change started from %q", got)
 	}
 }
 

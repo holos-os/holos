@@ -2,6 +2,7 @@ package pgdb_test
 
 import (
 	"crypto/sha256"
+	"errors"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -11,6 +12,26 @@ import (
 	"github.com/holos-os/holos/backend/internal/pgdb"
 	"github.com/holos-os/holos/backend/internal/pgdb/pgtest"
 )
+
+// Subjects are only unique within an issuer.
+func TestSameSubjectFromAnotherIssuerIsAStranger(t *testing.T) {
+	t.Parallel()
+	repo := pgdb.NewAuthRepository(pgtest.New(t))
+	now := time.Date(2027, 3, 1, 12, 0, 0, 0, time.UTC)
+	signIn := func(issuer, token string, bootstrap bool) error {
+		return repo.SignIn(t.Context(), auth.Identity{Issuer: issuer, Subject: "olive"}, bootstrap,
+			auth.NewSession{TokenHash: sha256.Sum256([]byte(token)), CreatedAt: now, ExpiresAt: now.Add(time.Hour)})
+	}
+	if err := signIn("https://id.example.com", "first", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := signIn("https://id.example.com", "second", false); err != nil {
+		t.Errorf("the same person: %v", err)
+	}
+	if err := signIn("https://other.example.com", "third", false); !errors.Is(err, auth.ErrNotRegistered) {
+		t.Errorf("another issuer: got %v, want ErrNotRegistered", err)
+	}
+}
 
 // Several servers may clean up at once. Together they delete exactly what has
 // expired.

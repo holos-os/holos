@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -112,6 +113,25 @@ func TestEveryMethodHasARule(t *testing.T) {
 	}
 	if count == 0 {
 		t.Error("no methods are registered")
+	}
+}
+
+// Connect also serves these methods over GET, which skips the protection against
+// cross-site requests. Add one here only if it never writes.
+func TestOnlyReadsAllowGET(t *testing.T) {
+	want := []string{
+		"/holos.app.v1.AppService/GetAppState",
+		"/holos.dashboard.v1.DashboardService/GetDashboard",
+	}
+	var got []string
+	for spec := range newTestServer(nil).Specs() {
+		if spec.IdempotencyLevel == connect.IdempotencyNoSideEffects {
+			got = append(got, spec.Procedure)
+		}
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }
 
