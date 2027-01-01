@@ -6,12 +6,9 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { applyRememberedTheme } from "@/lib/appearance";
 import { createQueryClient } from "@/lib/query-client";
 import { transport } from "@/lib/transport";
 import { createAppRouter } from "@/router";
-
-applyRememberedTheme();
 
 const queryClient = createQueryClient();
 const router = createAppRouter({ queryClient, transport });

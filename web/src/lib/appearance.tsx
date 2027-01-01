@@ -11,15 +11,9 @@ function applyTheme(theme: Theme | undefined): void {
   const { classList } = document.documentElement;
   classList.toggle("light", name === "light");
   classList.toggle("dark", name === "dark");
-  // The server has the real value. This copy avoids a flash while it loads.
+  // The server has the real value. public/theme.js applies this copy while it loads.
   if (name) localStorage.setItem(storageKey, name);
   else localStorage.removeItem(storageKey);
-}
-
-/** Applies the theme of the last visit, until the server says what it is. */
-export function applyRememberedTheme(): void {
-  const name = localStorage.getItem(storageKey);
-  if (name === "light" || name === "dark") document.documentElement.classList.add(name);
 }
 
 const properties = [
