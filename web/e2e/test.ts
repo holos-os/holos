@@ -47,6 +47,16 @@ function watch(context: BrowserContext, errors: string[]) {
   context.on("weberror", (error) => errors.push(String(error.error())));
 }
 
+/**
+ * Browser options for tests that go back to a page in the back/forward cache.
+ * Playwright turns this cache off, and the smaller browser that it runs without
+ * a window does not have it.
+ */
+export const withBackForwardCache = {
+  channel: "chromium",
+  launchOptions: { ignoreDefaultArgs: ["--disable-back-forward-cache"] },
+};
+
 /** The accounts in deploy/dev/dex.yaml. Setup registers the owner. */
 export const owner = "owner@example.com";
 export const stranger = "stranger@example.com";
@@ -66,6 +76,35 @@ export async function signIn(page: Page, { path = "/", email = owner } = {}) {
   await page.goto(path);
   await page.getByRole("link", { name: "Sign in with your identity provider" }).click();
   await authenticate(page, email);
+}
+
+/** Call this before leaving a page that goBackToCached returns to. */
+export async function recordRestore(page: Page) {
+  await page.evaluate(() => {
+    // Only a page from the cache still has this listener. What it stores is
+    // there after a reload as well.
+    window.addEventListener("pageshow", ({ persisted }) => {
+      const visible = document.body.checkVisibility();
+      sessionStorage.setItem("restored", JSON.stringify({ persisted, visible }));
+    });
+  });
+}
+
+/** Goes back without waiting for the page to load, because one from the cache does not. */
+export async function goBackToCached(page: Page) {
+  await page.goBack({ waitUntil: "commit" });
+}
+
+/**
+ * Expects that the back/forward cache restored the page, with nothing to be seen.
+ * Wait for what the page shows after its reload first.
+ */
+export async function expectRestoredHidden(page: Page) {
+  const restored = await page.evaluate(() => sessionStorage.getItem("restored"));
+  expect(JSON.parse(restored ?? "null"), "how the page came back").toEqual({
+    persisted: true,
+    visible: false,
+  });
 }
 
 /** Saves the owner's theme, for tests that depend on it. They share one user. */

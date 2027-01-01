@@ -161,6 +161,7 @@ After a failure, `pnpm exec playwright show-report` in `web/` shows a trace of e
 - `setup.spec.ts` sets up the instance and runs before every other file, also when you choose only one. It can happen once per database, so extend its journey instead of adding another.
 - All other tests share that instance and its owner, one after another. Do not rely on their order: each signs in by itself and sets what it depends on, such as with `saveTheme`.
 - Import `test` from `web/e2e/test.ts`. It fails a test for any error in the browser's console, which includes violations of the content security policy. Use its `openBrowser` for a second browser.
+- A test of the browser's Back button to a page outside the app's own navigation needs `test.use(withBackForwardCache)`, as in `back-forward-cache.spec.ts`. The cache is off everywhere else.
 - Test journeys that need the whole system here, and everything else closer to the code.
 - Find elements by role or label, and wait with assertions such as `toBeVisible`, never for a fixed time. Call `expectAccessible` on every new page, in both themes.
 

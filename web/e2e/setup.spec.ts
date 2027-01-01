@@ -2,17 +2,22 @@ import {
   authenticate,
   expect,
   expectAccessible,
+  expectRestoredHidden,
   expectTheme,
+  goBackToCached,
   owner,
+  recordRestore,
   sessionCookie,
   signIn,
   test,
+  withBackForwardCache,
 } from "./test";
 
 // The value in deploy/dev/holos.env.
 const bootstrapToken = "holos-dev-only-bootstrap-token-0001";
 
 test.describe.configure({ mode: "serial" });
+test.use(withBackForwardCache);
 
 test("a wrong bootstrap token is refused", async ({ page, context, consoleErrors }) => {
   await page.goto("/calendar");
@@ -39,8 +44,19 @@ test("setup can be interrupted and finished in another browser", async ({ page, 
       await page.emulateMedia({ colorScheme });
       await expectAccessible(page);
     }
-    await page.getByLabel("Bootstrap token").fill(bootstrapToken);
-    await page.getByRole("button", { name: "Continue to sign in" }).click();
+    const token = page.getByLabel("Bootstrap token");
+    const submit = page.getByRole("button", { name: "Continue to sign in" });
+    await token.fill(bootstrapToken);
+    await recordRestore(page);
+    await submit.click();
+
+    // Going back instead of signing in allows another attempt.
+    await expect(page.getByLabel("Email Address")).toBeVisible();
+    await goBackToCached(page);
+    await expect(submit).toBeEnabled();
+    await expectRestoredHidden(page);
+    await token.fill(bootstrapToken);
+    await submit.click();
     await authenticate(page, owner);
   });
 
