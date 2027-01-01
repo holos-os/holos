@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { type Query, useQueryClient } from "@tanstack/react-query";
 import { CloudOff } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 
@@ -6,6 +6,8 @@ import { isUnreachable } from "@/lib/errors";
 import { appStateKey } from "@/lib/query-client";
 
 const retryEvery = 10_000;
+
+const isLost = ({ state }: Query) => state.error !== null && isUnreachable(state.error);
 
 /**
  * Says that the server is out of reach, for as long as it is. Meanwhile, pages
@@ -16,19 +18,18 @@ export function ConnectionBanner() {
   const cache = client.getQueryCache();
   const lost = useSyncExternalStore(
     (onChange) => cache.subscribe(onChange),
-    () => cache.getAll().some(({ state }) => state.error && isUnreachable(state.error)),
+    // Only what is on the page counts, because nothing else is tried again. The
+    // root route always uses the app state.
+    () => cache.findAll({ type: "active" }).some(isLost),
   );
 
   useEffect(() => {
     if (!lost) return undefined;
     const retry = () => {
-      // The app state is always loaded. Its error stays until a request
-      // succeeds, which keeps the banner from flickering.
+      // The error of the app state stays until a request succeeds, which keeps the
+      // banner from flickering.
       void client.refetchQueries({ queryKey: appStateKey });
-      void client.refetchQueries({
-        type: "active",
-        predicate: ({ state }) => state.error !== null && isUnreachable(state.error),
-      });
+      void client.refetchQueries({ type: "active", predicate: isLost });
     };
     const timer = setInterval(retry, retryEvery);
     return () => clearInterval(timer);

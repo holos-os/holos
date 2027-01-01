@@ -22,14 +22,15 @@ export function Dashboard() {
   );
 
   const now = useNow();
-  const clockDate = dateAt(now, preferences.timeZone);
+  const { timeZone } = preferences;
   const loadedDate = data?.today;
   useEffect(() => {
-    // Midnight has passed since the events were loaded.
-    if (loadedDate && loadedDate !== clockDate) void refetch();
-  }, [loadedDate, clockDate, refetch]);
+    // Midnight has passed since the events were loaded. The server's clock may be
+    // behind, so this asks again every minute, when now changes, until they agree.
+    if (loadedDate && loadedDate !== dateAt(now, timeZone)) void refetch();
+  }, [loadedDate, now, timeZone, refetch]);
 
-  const today = loadedDate ?? clockDate;
+  const today = loadedDate ?? dateAt(now, timeZone);
 
   return (
     <Page

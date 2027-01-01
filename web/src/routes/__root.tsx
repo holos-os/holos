@@ -1,5 +1,5 @@
 import type { Transport } from "@connectrpc/connect";
-import { matchQuery, type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { matchQuery, type Query, type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 
@@ -8,6 +8,7 @@ import { Toaster } from "@/components/ui/toast";
 import { appStateQuery, useAppState } from "@/lib/app-state";
 import { AppearanceProvider } from "@/lib/appearance";
 import { appStateKey } from "@/lib/query-client";
+import { useTheme } from "@/lib/use-set-theme";
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -30,10 +31,11 @@ function Root() {
   useRedirects();
   useHeadingFocus();
   const { instanceSettings, viewer } = useAppState();
+  const theme = useTheme();
   // Until somebody has chosen their preferences, the server only has defaults.
-  const theme = viewer?.preferences?.country ? viewer.preferences.theme : undefined;
+  const hasTheme = Boolean(viewer?.preferences?.country);
   return (
-    <AppearanceProvider accent={instanceSettings?.accentColor} theme={theme}>
+    <AppearanceProvider accent={instanceSettings?.accentColor} theme={hasTheme ? theme : undefined}>
       <Outlet />
       <Toaster />
     </AppearanceProvider>
@@ -45,23 +47,29 @@ function useRedirects() {
   const { setupState, viewer } = useAppState();
   const router = useRouter();
   const client = useQueryClient();
-  const isSignedIn = viewer !== undefined;
-  const last = useRef({ setupState, isSignedIn });
+  const userId = viewer?.user?.id;
+  const last = useRef({ setupState, userId });
 
   useEffect(() => {
     const before = last.current;
-    last.current = { setupState, isSignedIn };
-    if (before.isSignedIn && !isSignedIn) {
+    last.current = { setupState, userId };
+    const isOfUser = (query: Query) => !matchQuery({ queryKey: appStateKey }, query);
+    if (before.userId && !userId) {
       // Whoever signs in next may be somebody else.
-      client.removeQueries({ predicate: (query) => !matchQuery({ queryKey: appStateKey }, query) });
+      client.removeQueries({ predicate: isOfUser });
       void router.navigate({
         to: "/login",
         search: { error: "session_ended", return_to: router.state.location.href },
       });
-    } else if (before.setupState !== setupState || before.isSignedIn !== isSignedIn) {
-      void router.invalidate();
+      return;
     }
-  }, [setupState, isSignedIn, router, client]);
+    // Somebody else has signed in from another tab. This empties and reloads even
+    // what is on the page.
+    if (before.userId && before.userId !== userId) {
+      void client.resetQueries({ predicate: isOfUser });
+    }
+    if (before.setupState !== setupState || before.userId !== userId) void router.invalidate();
+  }, [setupState, userId, router, client]);
 }
 
 /** Moves focus to the heading of a new page, which screen readers then announce. */

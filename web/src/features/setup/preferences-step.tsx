@@ -95,7 +95,7 @@ export function PreferencesStep({ onDone, onBack }: { onDone: () => void; onBack
   const save = useTask({
     mutationFn: async () => {
       const { preferences } = await updatePreferences(values);
-      if (preferences) showPreferences(preferences);
+      if (preferences) await showPreferences(preferences);
       await completeStep(SetupStep.PREFERENCES);
     },
     onSuccess: onDone,

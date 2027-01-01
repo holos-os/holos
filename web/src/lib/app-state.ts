@@ -27,13 +27,16 @@ export function usePreferences(): Preferences {
 /** Puts what an RPC returned into the app state, so that it applies at once. */
 export function useUpdateAppState() {
   const client = useQueryClient();
-  return (change: (state: GetAppStateResponse) => GetAppStateResponse) =>
+  return async (change: (state: GetAppStateResponse) => GetAppStateResponse) => {
+    // A request that is under way may bring back the state from before the change.
+    await client.cancelQueries({ queryKey: appStateKey });
     client.setQueriesData<GetAppStateResponse>({ queryKey: appStateKey }, (state) =>
       state ? change(state) : state,
     );
+  };
 }
 
-/** Shows changed preferences everywhere. Saving them is up to the caller. */
+/** Puts the preferences that an RPC returned into the app state. */
 export function useUpdatePreferences() {
   const updateAppState = useUpdateAppState();
   return (changes: Partial<Preferences>) =>

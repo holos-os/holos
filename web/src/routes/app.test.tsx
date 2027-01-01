@@ -1,6 +1,6 @@
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
@@ -12,6 +12,7 @@ import {
   Theme,
   type UpdatePreferencesRequest,
 } from "@/gen/holos/preferences/v1/preferences_pb";
+import { appStateKey } from "@/lib/query-client";
 import { leaveTo } from "@/lib/redirects";
 import { appStates } from "@/test/fixtures";
 import { renderApp } from "@/test/render-app";
@@ -22,6 +23,11 @@ vi.mock(import("@/lib/redirects"), async (original) => ({
 }));
 
 const at = (time: string) => timestampFromDate(new Date(time));
+
+/** Time still passes by itself, which findBy and waitFor rely on. */
+const startClock = (now: string) =>
+  vi.useFakeTimers({ now: new Date(now), shouldAdvanceTime: true });
+const advance = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000));
 
 afterEach(() => vi.useRealTimers());
 
@@ -68,6 +74,57 @@ describe("the dashboard", () => {
     ]);
   });
 
+  test("the line for the current time moves every minute", async () => {
+    startClock("2027-07-02T10:00:30Z");
+    renderApp("/", ({ service }) => {
+      service(AppService, { getAppState: () => appStates.admin });
+      service(DashboardService, {
+        getDashboard: () => ({
+          today: "2027-07-02",
+          events: [
+            {
+              id: "1",
+              title: "Dentist",
+              schedule: {
+                case: "timed",
+                value: { start: at("2027-07-02T12:00:00Z"), end: at("2027-07-02T13:00:00Z") },
+              },
+            },
+          ],
+        }),
+      });
+    });
+    expect(await screen.findByText("11:00")).toBeTruthy();
+    await advance(30);
+    expect(screen.getByText("11:01")).toBeTruthy();
+    await advance(60);
+    expect(screen.getByText("11:02")).toBeTruthy();
+  });
+
+  test("moves on at midnight, even if the server's clock is behind", async () => {
+    startClock("2027-07-02T22:59:30Z"); // Half a minute before midnight in London.
+    let today = "2027-07-02";
+    const getDashboard = vi.fn<() => { today: string }>(() => ({ today }));
+    renderApp("/", ({ service }) => {
+      service(AppService, { getAppState: () => appStates.admin });
+      service(DashboardService, { getDashboard });
+    });
+    await screen.findByText("Nothing on your calendar today");
+    expect(getDashboard).toHaveBeenCalledTimes(1);
+
+    await advance(40);
+    expect(getDashboard).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Friday 2 Jul 2027");
+
+    today = "2027-07-03";
+    await advance(60);
+    expect(await screen.findByRole("heading", { name: "Saturday 3 Jul 2027" })).toBeTruthy();
+    expect(getDashboard).toHaveBeenCalledTimes(3);
+
+    await advance(180);
+    expect(getDashboard).toHaveBeenCalledTimes(3);
+  });
+
   test("says what went wrong and can try again", async () => {
     let works = false;
     renderApp("/", ({ service }) => {
@@ -108,27 +165,82 @@ describe("navigation", () => {
   });
 });
 
-describe("the account menu", () => {
-  test("changes the theme at once, and back if it is not saved", async () => {
-    const updatePreferences = vi
-      .fn<(request: UpdatePreferencesRequest) => Promise<{ preferences: object }>>()
-      .mockResolvedValueOnce({ preferences: { ...appStates.admin.viewer.preferences } })
-      .mockRejectedValueOnce(new ConnectError("Something went wrong.", Code.Internal));
-    renderApp("/people", ({ service }) => {
-      service(AppService, { getAppState: () => appStates.admin });
-      service(PreferencesService, { updatePreferences });
-    });
-    const user = userEvent.setup();
-    const { classList } = document.documentElement;
-    await user.click(await screen.findByRole("button", { name: /Account menu/ }));
+const failure = () => new ConnectError("Something went wrong.", Code.Internal);
 
-    await user.click(await screen.findByRole("menuitemradio", { name: "Dark" }));
-    expect(classList.contains("dark")).toBe(true);
+/** Opens the menu of somebody who has the light theme. */
+async function openMenu(updatePreferences: (request: UpdatePreferencesRequest) => Promise<void>) {
+  let { viewer } = appStates.admin;
+  const getAppState = vi.fn<() => Promise<object>>(async () => ({ ...appStates.admin, viewer }));
+  const { queryClient } = renderApp("/people", ({ service }) => {
+    service(AppService, { getAppState });
+    service(PreferencesService, {
+      updatePreferences: async (request) => {
+        await updatePreferences(request);
+        const preferences = { ...viewer.preferences, theme: request.theme! };
+        viewer = { ...viewer, preferences };
+        return { preferences };
+      },
+    });
+  });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: /Account menu/ }));
+  const choose = async (name: string) =>
+    user.click(await screen.findByRole("menuitemradio", { name }));
+  return { choose, getAppState, queryClient };
+}
+
+describe("the account menu", () => {
+  const { classList } = document.documentElement;
+
+  test("changes the theme at once, and back if it is not saved", async () => {
+    const save = Promise.withResolvers<void>();
+    const updatePreferences = vi
+      .fn<(request: UpdatePreferencesRequest) => Promise<void>>()
+      .mockReturnValueOnce(save.promise)
+      .mockRejectedValueOnce(failure());
+    const { choose } = await openMenu(updatePreferences);
+
+    await choose("Dark");
+    await waitFor(() => expect(classList.contains("dark")).toBe(true));
     await waitFor(() => expect(updatePreferences).toHaveBeenCalledTimes(1));
     expect(updatePreferences.mock.calls[0]?.[0]).toMatchObject({ theme: Theme.DARK });
+    save.resolve();
 
-    await user.click(screen.getByRole("menuitemradio", { name: "Light" }));
+    await choose("Light");
     expect((await screen.findAllByText("Your theme was not saved")).length).toBeGreaterThan(0);
+    await waitFor(() => expect(classList.contains("dark")).toBe(true));
+  });
+
+  test("returns to the saved theme if two quick changes both fail", async () => {
+    const first = Promise.withResolvers<void>();
+    const updatePreferences = vi
+      .fn<(request: UpdatePreferencesRequest) => Promise<void>>()
+      .mockReturnValueOnce(first.promise)
+      .mockRejectedValueOnce(failure());
+    const { choose, getAppState } = await openMenu(updatePreferences);
+
+    await choose("Dark");
+    await waitFor(() => expect(classList.contains("dark")).toBe(true));
+    await choose("Light");
+    await waitFor(() => expect(classList.contains("light")).toBe(true));
+    first.reject(failure());
+    await waitFor(() => expect(updatePreferences).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(getAppState).toHaveBeenCalledTimes(3));
+    expect(classList.contains("light")).toBe(true);
+  });
+
+  test("keeps the chosen theme when an older app state arrives late", async () => {
+    const { choose, getAppState, queryClient } = await openMenu(async () => {});
+    const late = Promise.withResolvers<object>();
+    getAppState.mockReturnValueOnce(late.promise);
+    void queryClient.invalidateQueries({ queryKey: appStateKey });
+    await waitFor(() => expect(getAppState).toHaveBeenCalledTimes(2));
+
+    await choose("Dark");
+    await waitFor(() => expect(localStorage.getItem("holos-theme")).toBe("dark"));
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    late.resolve(appStates.admin);
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(classList.contains("dark")).toBe(true);
   });
 
@@ -169,26 +281,84 @@ test("a session that ends leads to the sign-in page and back", async () => {
   expect(queryClient.getQueryCache().getAll()).toHaveLength(1);
 });
 
-test("an unreachable server is reported while the page stays", async () => {
-  let isUp = true;
+test("another person's data goes away when they sign in from another tab", async () => {
+  let isOther = false;
   const { queryClient } = renderApp("/", ({ service }) => {
-    service(AppService, { getAppState: () => appStates.admin });
+    service(AppService, {
+      getAppState: () =>
+        isOther
+          ? {
+              ...appStates.user,
+              viewer: { ...appStates.user.viewer, user: { id: "2", name: "Alan Turing" } },
+            }
+          : appStates.admin,
+    });
+    service(DashboardService, {
+      getDashboard: () =>
+        isOther
+          ? new Promise<never>(() => {})
+          : { today: "2027-07-02", events: [{ id: "1", title: "Dentist" }] },
+    });
+  });
+  await screen.findByText("Dentist");
+
+  isOther = true;
+  await queryClient.invalidateQueries({ queryKey: appStateKey });
+  await waitFor(() => expect(screen.queryByText("Dentist")).toBeNull());
+  expect(screen.getByText("Loading today's events…")).toBeTruthy();
+});
+
+/** Shows the dashboard, and then the banner. */
+async function loseConnection() {
+  startClock("2027-07-02T10:00:00Z");
+  const server = { isUp: true };
+  const check = () => {
+    if (!server.isUp) throw new ConnectError("HTTP 502", Code.Unavailable);
+  };
+  const { queryClient } = renderApp("/", ({ service }) => {
+    service(AppService, {
+      getAppState: () => {
+        check();
+        return appStates.admin;
+      },
+    });
     service(DashboardService, {
       getDashboard: () => {
-        if (!isUp) throw new ConnectError("HTTP 502", Code.Unavailable);
+        check();
         return { today: "2027-07-02" };
       },
     });
   });
   await screen.findByText("Nothing on your calendar today");
-
   queryClient.setDefaultOptions({ queries: { retry: false } });
-  isUp = false;
-  await queryClient.invalidateQueries();
-  expect(await screen.findByText(/Holos cannot be reached/, {}, { timeout: 5000 })).toBeTruthy();
-  expect(screen.getByText("Nothing on your calendar today")).toBeTruthy();
+  server.isUp = false;
+  await act(() => queryClient.invalidateQueries());
+  expect(await screen.findByText(/Holos cannot be reached/)).toBeTruthy();
+  return server;
+}
 
-  isUp = true;
-  await queryClient.invalidateQueries();
-  await waitFor(() => expect(screen.queryByText(/Holos cannot be reached/)).toBeNull());
+describe("an unreachable server", () => {
+  test("is reported while the page stays, and tried again until it answers", async () => {
+    const server = await loseConnection();
+    expect(screen.getByText("Nothing on your calendar today")).toBeTruthy();
+    await advance(11);
+    expect(screen.getByText(/Holos cannot be reached/)).toBeTruthy();
+
+    server.isUp = true;
+    await advance(11);
+    expect(screen.queryByText(/Holos cannot be reached/)).toBeNull();
+  });
+
+  test("is forgotten once it answers, even if another page had failed", async () => {
+    const server = await loseConnection();
+    await userEvent.click(screen.getByRole("link", { name: "People" }), {
+      advanceTimers: (ms) => vi.advanceTimersByTime(ms),
+    });
+    await screen.findByText("People is not available yet");
+    expect(screen.getByText(/Holos cannot be reached/)).toBeTruthy();
+
+    server.isUp = true;
+    await advance(11);
+    expect(screen.queryByText(/Holos cannot be reached/)).toBeNull();
+  });
 });

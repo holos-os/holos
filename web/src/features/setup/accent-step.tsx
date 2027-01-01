@@ -58,7 +58,7 @@ export function AccentStep({ onDone }: { onDone: () => void }) {
   const save = useTask({
     mutationFn: async () => {
       const { settings } = await updateSettings({ accentColor: accent });
-      updateAppState((state) => ({ ...state, instanceSettings: settings }));
+      await updateAppState((state) => ({ ...state, instanceSettings: settings }));
       await completeStep(SetupStep.INSTANCE_SETTINGS);
     },
     onSuccess: onDone,
