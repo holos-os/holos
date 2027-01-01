@@ -36,5 +36,7 @@ export default defineConfig({
     dir: "src",
     environment: "jsdom",
     restoreMocks: true,
+    // Leaves room for the waits in src/test/render-app.tsx.
+    testTimeout: 30_000,
   },
 });

@@ -2,11 +2,16 @@ import { createRouterTransport } from "@connectrpc/connect";
 import { TransportProvider } from "@connectrpc/connect-query";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, configure, render } from "@testing-library/react";
 import { afterEach } from "vitest";
 
 import { createQueryClient } from "@/lib/query-client";
 import { createAppRouter } from "@/router";
+
+// The first test to open a page also waits for its code to be compiled and loaded.
+// On a busy machine that takes longer than the default of one second. Keep this
+// well below testTimeout, so that a broken page fails with what it looked like.
+configure({ asyncUtilTimeout: 10_000 });
 
 // jsdom has no layout and no media queries.
 window.scrollTo = () => {};
