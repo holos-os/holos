@@ -10,7 +10,8 @@ import (
 )
 
 const (
-	interval = time.Hour
+	// Anybody can start sign-ins, so the abandoned ones must not pile up.
+	interval = 5 * time.Minute
 	timeout  = time.Minute
 )
 
@@ -20,7 +21,7 @@ type Job struct {
 	Run  func(context.Context) (int64, error)
 }
 
-// Run runs every job now and then once an hour until ctx ends. A job that fails
+// Run runs every job now and then every few minutes until ctx ends. A job that fails
 // gets another chance next time.
 func Run(ctx context.Context, log *zap.Logger, jobs ...Job) {
 	ticker := time.NewTicker(interval)

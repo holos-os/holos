@@ -6,6 +6,7 @@ import (
 	"path"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 const (
@@ -13,7 +14,7 @@ const (
 	AttemptLifetime = 10 * time.Minute
 
 	defaultReturnPath   = "/"
-	maxReturnPathLength = 2048
+	maxReturnPathLength = 512
 )
 
 // Login is a sign-in that is about to start.
@@ -112,11 +113,12 @@ func (s *Service) DeleteExpiredAttempts(ctx context.Context) (int64, error) {
 
 // safeReturnPath returns raw if a browser would stay within the web app when it
 // follows it, and the start page otherwise. Browsers read a backslash as a slash
-// and drop control characters, so "/\evil.example" would leave the site.
+// and drop control characters, so "/\evil.example" would leave the site. Text
+// that is not UTF-8 cannot be stored.
 func safeReturnPath(raw string) string {
 	unsafe := func(c rune) bool { return c == '\\' || c < ' ' || c == 0x7f }
 	u, err := url.Parse(raw)
-	if err != nil || len(raw) > maxReturnPathLength || strings.ContainsFunc(raw, unsafe) ||
+	if err != nil || len(raw) > maxReturnPathLength || !utf8.ValidString(raw) || strings.ContainsFunc(raw, unsafe) ||
 		!strings.HasPrefix(raw, "/") || u.Scheme != "" || u.Host != "" {
 		return defaultReturnPath
 	}

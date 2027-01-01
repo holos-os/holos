@@ -28,7 +28,7 @@ proto/holos/<area>/v1/        API contracts
 backend/cmd/holos/            entry point
 backend/gen/                  generated from protos
 backend/internal/app/         Fx wiring, and nothing else uses Fx
-backend/internal/cleanup/     deletes expired data every hour
+backend/internal/cleanup/     deletes expired data every few minutes
 backend/internal/config/      environment variables
 backend/internal/domain/<x>/  logic, the interfaces it needs, and its errors
 backend/internal/oidc/        implements auth.Provider with OpenID Connect
@@ -87,7 +87,7 @@ A permission says what somebody may do, not whose data they may touch. Domain me
 
 ## Signing in
 
-Send the browser to `/auth/login?return_to=<path>`. It goes to the identity provider, comes back to `/auth/callback` with a session and continues at that path. `return_to` is optional, and anything that is not a path within the web app becomes `/`. `SetupService.BeginSetup` returns the URL for the first sign-in instead, which ends at `/`.
+Send the browser to `/auth/login?return_to=<path>`. It goes to the identity provider, comes back to `/auth/callback` with a session and continues at that path. `return_to` is optional, and anything that is not a path within the web app, or is longer than 512 bytes, becomes `/`. `SetupService.BeginSetup` returns the URL for the first sign-in instead, which ends at `/`.
 
 A failed sign-in ends at `/login?error=<code>`. These codes must not change:
 

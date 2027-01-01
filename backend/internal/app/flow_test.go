@@ -328,6 +328,7 @@ func TestReturnPath(t *testing.T) {
 	for returnTo, want := range map[string]string{
 		"/people?tag=family": "/people?tag=family",
 		"//evil.example":     "/",
+		"/people?x=\xff":     "/",
 	} {
 		login := b.visit(t, "/auth/login?return_to="+url.QueryEscape(returnTo))
 		if got := b.visit(t, i.provider.SignIn(login, olive)); got != want {

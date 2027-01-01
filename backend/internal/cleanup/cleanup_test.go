@@ -11,7 +11,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func TestJobsRunHourlyUntilStopped(t *testing.T) {
+func TestJobsRunRegularlyUntilStopped(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var broken, working atomic.Int64
 		var stopped atomic.Bool
@@ -28,10 +28,10 @@ func TestJobsRunHourlyUntilStopped(t *testing.T) {
 		if broken.Load() != 1 || working.Load() != 1 {
 			t.Errorf("at the start: %d and %d runs", broken.Load(), working.Load())
 		}
-		time.Sleep(2*time.Hour + time.Second)
+		time.Sleep(2*interval + time.Second)
 		synctest.Wait()
 		if broken.Load() != 3 || working.Load() != 3 {
-			t.Errorf("two hours later: %d and %d runs", broken.Load(), working.Load())
+			t.Errorf("two intervals later: %d and %d runs", broken.Load(), working.Load())
 		}
 		cancel()
 		synctest.Wait()
