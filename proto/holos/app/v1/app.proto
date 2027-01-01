@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package holos.app.v1;
+
+import "holos/authz/v1/authz.proto";
+import "holos/instance/v1/instance.proto";
+import "holos/preferences/v1/preferences.proto";
+import "holos/setup/v1/setup.proto";
+
+// AppService tells the web app what to render.
+service AppService {
+  // GetAppState is called once before the first render. Anonymous callers get
+  // everything except viewer.
+  rpc GetAppState(GetAppStateRequest) returns (GetAppStateResponse) {
+    option (holos.authz.v1.rule) = {public: true};
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetAppStateRequest {}
+
+message GetAppStateResponse {
+  holos.setup.v1.SetupState setup_state = 1;
+  holos.instance.v1.InstanceSettings instance_settings = 2;
+  // Set only when the caller is signed in.
+  Viewer viewer = 3;
+}
+
+// Viewer is the signed-in user.
+message Viewer {
+  User user = 1;
+  holos.preferences.v1.Preferences preferences = 2;
+  repeated holos.authz.v1.Permission permissions = 3;
+  // The step to resume at. Unspecified unless setup is in progress.
+  holos.setup.v1.SetupStep setup_step = 4;
+}
+
+// User is display data from the identity provider, refreshed at each sign-in.
+message User {
+  string id = 1;
+  // Empty if the provider does not share it.
+  string name = 2;
+  // Empty if the provider does not share it.
+  string email = 3;
+}

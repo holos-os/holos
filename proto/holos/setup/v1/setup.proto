@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package holos.setup.v1;
+
+import "buf/validate/validate.proto";
+import "holos/authz/v1/authz.proto";
+
+// SetupService takes a new instance from no users to ready for use.
+//
+// The values chosen in each step are saved with
+// InstanceService.UpdateInstanceSettings and
+// PreferencesService.UpdatePreferences. CompleteSetupStep only records progress.
+service SetupService {
+  // BeginSetup exchanges the bootstrap token for a sign-in that is allowed to
+  // create the first user. It fails with FAILED_PRECONDITION once a user exists
+  // and with PERMISSION_DENIED when the token is wrong.
+  rpc BeginSetup(BeginSetupRequest) returns (BeginSetupResponse) {
+    option (holos.authz.v1.rule) = {public: true};
+  }
+
+  // CompleteSetupStep marks a step as done. Completing a step that is already
+  // done changes nothing. Completing one that lies ahead of the current step
+  // fails with FAILED_PRECONDITION. SETUP_STEP_FINISH ends setup for good.
+  rpc CompleteSetupStep(CompleteSetupStepRequest) returns (CompleteSetupStepResponse) {
+    option (holos.authz.v1.rule) = {permission: PERMISSION_SETUP_MANAGE};
+  }
+}
+
+enum SetupState {
+  SETUP_STATE_UNSPECIFIED = 0;
+  // No user exists. The bootstrap token is needed to create the first one.
+  SETUP_STATE_BOOTSTRAP_REQUIRED = 1;
+  // The administrator exists and has steps left. They resume by signing in.
+  SETUP_STATE_IN_PROGRESS = 2;
+  SETUP_STATE_COMPLETE = 3;
+}
+
+// The steps, in order.
+enum SetupStep {
+  SETUP_STEP_UNSPECIFIED = 0;
+  SETUP_STEP_INSTANCE_SETTINGS = 1;
+  SETUP_STEP_PREFERENCES = 2;
+  SETUP_STEP_FINISH = 3;
+}
+
+message BeginSetupRequest {
+  string bootstrap_token = 1 [
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 1024
+    },
+    debug_redact = true
+  ];
+}
+
+message BeginSetupResponse {
+  // Where to send the browser next to sign in with the identity provider.
+  string redirect_url = 1;
+}
+
+message CompleteSetupStepRequest {
+  SetupStep step = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message CompleteSetupStepResponse {
+  SetupState state = 1;
+  // The step to show next. Unspecified once setup is complete.
+  SetupStep current_step = 2;
+}

@@ -1,0 +1,90 @@
+syntax = "proto3";
+
+package holos.preferences.v1;
+
+import "buf/validate/validate.proto";
+import "holos/authz/v1/authz.proto";
+
+// PreferencesService changes the signed-in user's own preferences. They are
+// read through holos.app.v1.AppService.GetAppState.
+service PreferencesService {
+  // UpdatePreferences changes the fields that are set and leaves the others.
+  rpc UpdatePreferences(UpdatePreferencesRequest) returns (UpdatePreferencesResponse) {
+    option (holos.authz.v1.rule) = {permission: PERMISSION_PREFERENCES_WRITE};
+  }
+}
+
+enum Theme {
+  THEME_UNSPECIFIED = 0;
+  THEME_LIGHT = 1;
+  THEME_DARK = 2;
+}
+
+// The examples all show 31 December 2027.
+enum DateFormat {
+  DATE_FORMAT_UNSPECIFIED = 0;
+  // 31/12/2027
+  DATE_FORMAT_DMY_SLASH = 1;
+  // 12/31/2027
+  DATE_FORMAT_MDY_SLASH = 2;
+  // 2027-12-31
+  DATE_FORMAT_YMD_DASH = 3;
+  // 31.12.2027
+  DATE_FORMAT_DMY_DOT = 4;
+  // 31 Dec 2027
+  DATE_FORMAT_DMY_TEXT = 5;
+}
+
+enum TimeFormat {
+  TIME_FORMAT_UNSPECIFIED = 0;
+  TIME_FORMAT_12_HOUR = 1;
+  TIME_FORMAT_24_HOUR = 2;
+}
+
+enum WeekStart {
+  WEEK_START_UNSPECIFIED = 0;
+  WEEK_START_MONDAY = 1;
+  WEEK_START_SATURDAY = 2;
+  WEEK_START_SUNDAY = 3;
+}
+
+message Preferences {
+  Theme theme = 1;
+  // ISO 3166-1 alpha-2, upper case. Empty until chosen during setup.
+  string country = 2;
+  // IANA name, such as "Europe/London".
+  string time_zone = 3;
+  DateFormat date_format = 4;
+  TimeFormat time_format = 5;
+  WeekStart week_start = 6;
+}
+
+message UpdatePreferencesRequest {
+  optional Theme theme = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // ISO 3166-1 alpha-2, upper case. The server also checks that it exists.
+  optional string country = 2 [(buf.validate.field).string.pattern = "^[A-Z]{2}$"];
+  // IANA name. The server also checks that it exists.
+  optional string time_zone = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  optional DateFormat date_format = 4 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional TimeFormat time_format = 5 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional WeekStart week_start = 6 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message UpdatePreferencesResponse {
+  Preferences preferences = 1;
+}
