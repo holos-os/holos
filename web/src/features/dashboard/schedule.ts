@@ -2,7 +2,7 @@ import { type Timestamp, timestampDate } from "@bufbuild/protobuf/wkt";
 
 import type { AllDay, Event } from "@/gen/holos/dashboard/v1/dashboard_pb";
 import type { Preferences } from "@/gen/holos/preferences/v1/preferences_pb";
-import { dateAt, daysBetween, formatTime, type IsoDate, weekday } from "@/lib/datetime";
+import { dateAt, daysBetween, formatDate, formatTime, type IsoDate, weekday } from "@/lib/datetime";
 
 export interface AgendaEntry {
   event: Event;
@@ -46,13 +46,17 @@ function timeRange(start: Date, end: Date, today: IsoDate, preferences: Preferen
   if (start.getTime() === end.getTime()) return { from };
 
   // An event that ends at midnight does not touch the day that begins then.
-  const lastDay = dateAt(new Date(end.getTime() - 1), preferences.timeZone);
-  const startsToday = dateAt(start, preferences.timeZone) >= today;
-  const endsToday = lastDay <= today;
+  const endsToday = dateAt(new Date(end.getTime() - 1), preferences.timeZone) <= today;
+  if (dateAt(start, preferences.timeZone) < today) {
+    return { from: endsToday ? `Until ${until}` : "All day" };
+  }
+  if (endsToday) return { from, until };
 
-  if (startsToday && endsToday) return { from, until };
-  if (startsToday) return { from, until: `${weekday(lastDay, "short")} ${until}` };
-  return { from: endsToday ? `Until ${until}` : "All day" };
+  const endDate = dateAt(end, preferences.timeZone);
+  // A week from now, the weekday would be today's again.
+  const day =
+    daysBetween(today, endDate) < 7 ? weekday(endDate, "short") : formatDate(endDate, preferences);
+  return { from, until: `${day} ${until}` };
 }
 
 function dayOf({ startDate, endDate }: AllDay, today: IsoDate): string | undefined {

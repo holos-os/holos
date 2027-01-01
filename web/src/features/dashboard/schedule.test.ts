@@ -4,11 +4,16 @@ import { describe, expect, test } from "vitest";
 
 import { isOver, nowIndex, toAgenda } from "@/features/dashboard/schedule";
 import { EventKind, EventSchema } from "@/gen/holos/dashboard/v1/dashboard_pb";
-import { PreferencesSchema, TimeFormat } from "@/gen/holos/preferences/v1/preferences_pb";
+import {
+  DateFormat,
+  PreferencesSchema,
+  TimeFormat,
+} from "@/gen/holos/preferences/v1/preferences_pb";
 
 const today = "2027-07-02";
 const preferences = create(PreferencesSchema, {
   timeZone: "Europe/London", // An hour ahead of UTC on this day.
+  dateFormat: DateFormat.DMY_TEXT,
   timeFormat: TimeFormat.TIME_FORMAT_24_HOUR,
 });
 
@@ -32,6 +37,9 @@ describe("when an event takes place", () => {
     ["a moment", "2027-07-02T08:00:00Z", "2027-07-02T08:00:00Z", "09:00", undefined],
     ["until midnight", "2027-07-02T20:00:00Z", "2027-07-02T23:00:00Z", "21:00", "00:00"],
     ["into tomorrow", "2027-07-02T22:00:00Z", "2027-07-03T01:00:00Z", "23:00", "Sat 02:00"],
+    ["over two midnights", "2027-07-02T22:00:00Z", "2027-07-03T23:00:00Z", "23:00", "Sun 00:00"],
+    ["for six days", "2027-07-02T22:00:00Z", "2027-07-08T08:00:00Z", "23:00", "Thu 09:00"],
+    ["for a week", "2027-07-02T22:00:00Z", "2027-07-09T08:00:00Z", "23:00", "9 Jul 2027 09:00"],
     ["since yesterday", "2027-07-01T20:00:00Z", "2027-07-02T06:30:00Z", "Until 07:30", undefined],
     ["around today", "2027-07-01T20:00:00Z", "2027-07-03T06:30:00Z", "All day", undefined],
   ])("%s", (_, start, end, from, until) => {
