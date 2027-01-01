@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -19,6 +20,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/holos-os/holos/backend/internal/buildinfo"
+	"github.com/holos-os/holos/backend/internal/cleanup"
 	"github.com/holos-os/holos/backend/internal/config"
 	"github.com/holos-os/holos/backend/internal/domain/auth"
 	"github.com/holos-os/holos/backend/internal/domain/clock"
@@ -86,7 +88,7 @@ func Options(cfg config.Config, log *zap.Logger) fx.Option {
 			newHTTPHandler,
 		),
 
-		fx.Invoke(serveMetrics, checkBootstrapToken, serveHTTP),
+		fx.Invoke(serveMetrics, checkBootstrapToken, cleanUp, serveHTTP),
 	)
 }
 
@@ -149,6 +151,27 @@ func newHTTPHandler(cfg config.Config, server *connect.Server, login *transport.
 // checkBootstrapToken refuses to start an instance that nobody could set up.
 func checkBootstrapToken(lc fx.Lifecycle, service *setup.Service) {
 	lc.Append(fx.StartHook(service.CheckBootstrapToken))
+}
+
+// cleanUp runs in the background. Stopping waits for it, so that the database
+// does not close underneath it.
+func cleanUp(lc fx.Lifecycle, a *auth.Service, log *zap.Logger) {
+	ctx, cancel := context.WithCancel(context.Background())
+	var running sync.WaitGroup
+	lc.Append(fx.StartStopHook(
+		func() {
+			running.Go(func() {
+				cleanup.Run(ctx, log,
+					cleanup.Job{Name: "expired sessions", Run: a.DeleteExpiredSessions},
+					cleanup.Job{Name: "expired login attempts", Run: a.DeleteExpiredAttempts},
+				)
+			})
+		},
+		func() {
+			cancel()
+			running.Wait()
+		},
+	))
 }
 
 func serveHTTP(lc fx.Lifecycle, sd fx.Shutdowner, cfg config.Config, handler http.Handler, log *zap.Logger) {

@@ -28,6 +28,7 @@ proto/holos/<area>/v1/        API contracts
 backend/cmd/holos/            entry point
 backend/gen/                  generated from protos
 backend/internal/app/         Fx wiring, and nothing else uses Fx
+backend/internal/cleanup/     deletes expired data every hour
 backend/internal/config/      environment variables
 backend/internal/domain/<x>/  logic, the interfaces it needs, and its errors
 backend/internal/oidc/        implements auth.Provider with OpenID Connect
