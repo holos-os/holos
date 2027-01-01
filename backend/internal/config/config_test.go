@@ -51,7 +51,9 @@ func TestLoadReportsEveryProblem(t *testing.T) {
 	env["HOLOS_LOG_LEVEL"] = "loud"
 	env["HOLOS_TRUSTED_PROXIES"] = "10.0.0.0/8, nonsense"
 	env["HOLOS_OIDC_SCOPES"] = "profile"
-	env["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://collector:4317"
+	env["OTEL_EXPORTER_OTLP_ENDPOINT"] = "collector:4317"
+	env["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"] = "10.0.0.1:4317"
+	env["OTEL_RESOURCE_ATTRIBUTES"] = "deployment.environment=home,nonsense"
 	env["OTEL_EXPORTER_OTLP_PROTOCOL"] = "grpc"
 	delete(env, "HOLOS_S3_BUCKET")
 
@@ -66,7 +68,10 @@ func TestLoadReportsEveryProblem(t *testing.T) {
 		"HOLOS_LOG_LEVEL must be one of",
 		`got "nonsense"`,
 		"HOLOS_OIDC_SCOPES must include",
+		"OTEL_EXPORTER_OTLP_ENDPOINT must be an http or https URL",
+		"OTEL_EXPORTER_OTLP_TRACES_ENDPOINT must be an http or https URL",
 		"OTEL_EXPORTER_OTLP_PROTOCOL must be",
+		"OTEL_RESOURCE_ATTRIBUTES must be a list",
 		"HOLOS_S3_BUCKET is required",
 	} {
 		if !strings.Contains(err.Error(), want) {
@@ -95,6 +100,7 @@ func TestEveryVariableIsDocumented(t *testing.T) {
 	read := map[string]bool{}
 	env := valid()
 	env["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://collector:4318"
+	env["OTEL_RESOURCE_ATTRIBUTES"] = "deployment.environment=home,team="
 	if _, err := config.Load(func(name string) (string, bool) { read[name] = true; return env[name], true }); err != nil {
 		t.Fatal(err)
 	}

@@ -103,6 +103,7 @@ func Load(lookup func(string) (string, bool)) (Config, error) {
 		},
 		TracesEnabled: r.traces(),
 	}
+	r.resourceAttributes("OTEL_RESOURCE_ATTRIBUTES")
 	if len(r.problems) > 0 {
 		return Config{}, fmt.Errorf("invalid configuration:\n  - %s", strings.Join(r.problems, "\n  - "))
 	}
@@ -204,6 +205,10 @@ func (r *reader) httpURL(name string) *url.URL {
 	if v == "" {
 		return &url.URL{}
 	}
+	return r.parseHTTPURL(name, v)
+}
+
+func (r *reader) parseHTTPURL(name, v string) *url.URL {
 	u, err := url.Parse(v)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
 		// The value is left out because it could contain credentials.
@@ -246,9 +251,29 @@ func (r *reader) databaseURL(name string) Secret {
 	return Secret(v)
 }
 
+// resourceAttributes checks what the OpenTelemetry SDK would refuse without
+// naming the variable.
+func (r *reader) resourceAttributes(name string) {
+	v := r.optional(name, "")
+	if v == "" {
+		return
+	}
+	for pair := range strings.SplitSeq(v, ",") {
+		if !strings.Contains(pair, "=") {
+			r.fail(name, `must be a list such as "key1=value1,key2=value2"`)
+			return
+		}
+	}
+}
+
 func (r *reader) traces() bool {
-	enabled := r.optional("OTEL_EXPORTER_OTLP_ENDPOINT", "") != "" ||
-		r.optional("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "") != ""
+	enabled := false
+	for _, name := range []string{"OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"} {
+		if v := r.optional(name, ""); v != "" {
+			r.parseHTTPURL(name, v)
+			enabled = true
+		}
+	}
 	if !enabled {
 		return false
 	}
