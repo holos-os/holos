@@ -1,7 +1,7 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { DateFormat, TimeFormat } from "@/gen/holos/preferences/v1/preferences_pb";
-import { dateAt, daysBetween, formatDate, formatTime, weekday } from "@/lib/datetime";
+import { dateAt, daysBetween, formatDate, formatTime } from "@/lib/datetime";
 
 test.each([
   [DateFormat.DMY_SLASH, "05/09/2027"],
@@ -14,13 +14,18 @@ test.each([
 });
 
 describe("calendar dates do not shift, wherever the browser is", () => {
-  test.each(["Pacific/Kiritimati", "UTC", "Pacific/Pago_Pago"])("%s", (zone) => {
+  test.each(["Pacific/Kiritimati", "UTC", "Pacific/Pago_Pago"])("%s", async (zone) => {
     const before = process.env.TZ;
     process.env.TZ = zone;
     try {
-      expect(formatDate("2027-01-01", { dateFormat: DateFormat.DMY_TEXT })).toBe("1 Jan 2027");
-      expect(weekday("2027-01-01")).toBe("Friday");
-      expect(daysBetween("2026-12-31", "2027-01-01")).toBe(1);
+      // The module keeps its formatters, and they keep their time zone.
+      vi.resetModules();
+      const fresh = await import("@/lib/datetime");
+      expect(fresh.formatDate("2027-01-01", { dateFormat: DateFormat.DMY_TEXT })).toBe(
+        "1 Jan 2027",
+      );
+      expect(fresh.weekday("2027-01-01")).toBe("Friday");
+      expect(fresh.daysBetween("2026-12-31", "2027-01-01")).toBe(1);
     } finally {
       process.env.TZ = before;
     }
