@@ -32,13 +32,16 @@ function Combobox({ items, value, onValueChange, placeholder, emptyText }: Combo
           placeholder={placeholder}
           // Typing replaces the current choice rather than adding to its name.
           onFocus={(event) => event.currentTarget.select()}
-          className={cn(controlStyles, "pr-9 focus-visible:outline-offset-0")}
+          className={cn(
+            controlStyles,
+            "pr-9 pointer-coarse:pr-control focus-visible:outline-offset-0",
+          )}
         />
         <ComboboxPrimitive.Trigger
           aria-label="Show all"
           // The label of the field names the input, and would name this as well.
           aria-labelledby={undefined}
-          className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-md text-muted-foreground"
+          className="absolute inset-y-0 right-0 flex w-9 items-center justify-end rounded-md pr-2.5 pointer-coarse:w-control text-muted-foreground"
         >
           <ChevronsUpDown aria-hidden className="size-4" />
         </ComboboxPrimitive.Trigger>

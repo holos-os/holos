@@ -27,7 +27,7 @@ function DropdownMenuContent({
         <MenuPrimitive.Popup
           className={cn(
             popupStyles,
-            "max-h-(--available-height) max-w-80 min-w-[max(var(--anchor-width),12.5rem)] overflow-y-auto p-1",
+            "max-h-(--available-height) max-w-[min(20rem,var(--available-width))] min-w-[max(var(--anchor-width),12.5rem)] overflow-y-auto p-1",
             className,
           )}
           {...props}
