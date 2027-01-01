@@ -1,8 +1,11 @@
 package transport_test
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -28,6 +31,7 @@ func newHandler(t *testing.T, ping func(context.Context) error) http.Handler {
 		"index.html":         {Data: []byte("<!doctype html>app")},
 		"favicon.svg":        {Data: []byte("<svg/>")},
 		"assets/main-abc.js": {Data: []byte("js")},
+		"assets/big-abc.js":  {Data: bytes.Repeat([]byte("script "), 1000)},
 		".gitkeep":           {},
 	}
 	login := transport.NewLoginHandler(nil, nil, noop.NewTracerProvider(), zap.NewNop())
@@ -68,6 +72,32 @@ func TestRoutes(t *testing.T) {
 				t.Errorf("unexpected policy %q", csp)
 			}
 		})
+	}
+}
+
+func TestAssetsAreCompressed(t *testing.T) {
+	h := newHandler(t, nil)
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("GET", "/assets/big-abc.js", nil)
+	r.Header.Set("Accept-Encoding", "gzip, deflate, br")
+	h.ServeHTTP(w, r)
+	if w.Header().Get("Content-Encoding") != "gzip" || w.Header().Get("Vary") != "Accept-Encoding" ||
+		!strings.Contains(w.Header().Get("Cache-Control"), "immutable") || w.Body.Len() > 1000 {
+		t.Errorf("got %d bytes with %v", w.Body.Len(), w.Header())
+	}
+	body, err := gzip.NewReader(w.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := io.ReadAll(body); err != nil || len(got) != 7000 {
+		t.Errorf("unpacked to %d bytes, %v", len(got), err)
+	}
+
+	r.Header.Del("Accept-Encoding")
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Header().Get("Content-Encoding") != "" || w.Body.Len() != 7000 {
+		t.Errorf("without support: got %d bytes with %v", w.Body.Len(), w.Header())
 	}
 }
 

@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"path"
 	"strings"
+
+	"github.com/klauspost/compress/gzhttp"
 )
 
 // dist is filled by `task build`. Its only tracked file is .gitkeep, so the
@@ -25,9 +27,10 @@ func Assets() fs.FS {
 }
 
 // Handler serves files from assets and answers every other path with
-// index.html, so that the app's router can handle it.
+// index.html, so that the app's router can handle it. Responses are compressed,
+// which is safe because none of them holds a secret.
 func Handler(assets fs.FS) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return gzhttp.GzipHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -54,7 +57,7 @@ func Handler(assets fs.FS) http.Handler {
 			name = "index.html"
 		}
 		http.ServeFileFS(w, r, assets, name) //nolint:gosec // An fs.FS cannot be escaped with a path.
-	})
+	}))
 }
 
 func isFile(assets fs.FS, name string) bool {

@@ -140,6 +140,27 @@ func TestOnlyOneFirstUser(t *testing.T) {
 	}
 }
 
+// Compressing secrets together with anything an attacker controls reveals them.
+func TestOnlyAssetsAreCompressed(t *testing.T) {
+	t.Parallel()
+	b := newInstance(t).newBrowser(t)
+	r, err := http.NewRequestWithContext(t.Context(), http.MethodPost,
+		b.instance.url+"/api/holos.app.v1.AppService/GetAppState", strings.NewReader("{}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Accept-Encoding", "gzip")
+	res, err := b.http.Do(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Encoding") != "" {
+		t.Errorf("status %d, encoding %q", res.StatusCode, res.Header.Get("Content-Encoding"))
+	}
+}
+
 func TestWrongBootstrapToken(t *testing.T) {
 	t.Parallel()
 	b := newInstance(t).newBrowser(t)

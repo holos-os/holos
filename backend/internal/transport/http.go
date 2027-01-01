@@ -24,7 +24,8 @@ const RPCPrefix = "/api"
 // and /readyz are reserved, and every other path belongs to the web app.
 func NewHandler(instanceURL *url.URL, server *connect.Server, login *LoginHandler, assets fs.FS, ping func(context.Context) error, log *zap.Logger) (http.Handler, error) {
 	rpc := http.NewServeMux()
-	connecthttp.Mount(rpc, server)
+	// Without compressors, the size of a response cannot hint at secrets in it.
+	connecthttp.Mount(rpc, server, connecthttp.WithCompressors())
 
 	mux := http.NewServeMux()
 	mux.Handle(RPCPrefix+"/", noStore(http.StripPrefix(RPCPrefix, rpc)))
