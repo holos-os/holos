@@ -3,128 +3,244 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
-@custom-variant dark (&:is(.dark *));
-
-@theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
-    --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
-}
+/*
+ * Design tokens. This file is the only place that defines them.
+ *
+ * Colours use light-dark(), so the theme is simply the color-scheme: the OS
+ * decides until <html> gets the class "light" or "dark".
+ *
+ * The --primary* tokens and the tint are the exception to "defined here": they
+ * are derived from the instance's accent colour by lib/accent.ts. The values
+ * below are those of the default accent, for the moment before it is known.
+ */
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+  color-scheme: light dark;
+
+  /* The accent's hue, used at a whisper in every neutral. 0 for a grey accent. */
+  --tint-hue: 293;
+  --tint: 1;
+
+  /* Surfaces, from back to front. */
+  --canvas: light-dark(
+    oklch(0.966 calc(0.004 * var(--tint)) var(--tint-hue)),
+    oklch(0.16 calc(0.006 * var(--tint)) var(--tint-hue))
+  );
+  --background: light-dark(
+    oklch(0.995 calc(0.001 * var(--tint)) var(--tint-hue)),
+    oklch(0.19 calc(0.007 * var(--tint)) var(--tint-hue))
+  );
+  --popover: light-dark(oklch(1 0 0), oklch(0.235 calc(0.009 * var(--tint)) var(--tint-hue)));
+  /* Fills on top of a surface: resting, and hovered or highlighted. */
+  --muted: light-dark(
+    oklch(0.955 calc(0.005 * var(--tint)) var(--tint-hue)),
+    oklch(0.245 calc(0.009 * var(--tint)) var(--tint-hue))
+  );
+  --accent: light-dark(
+    oklch(0.94 calc(0.006 * var(--tint)) var(--tint-hue)),
+    oklch(0.28 calc(0.01 * var(--tint)) var(--tint-hue))
+  );
+
+  --foreground: light-dark(
+    oklch(0.23 calc(0.014 * var(--tint)) var(--tint-hue)),
+    oklch(0.93 calc(0.004 * var(--tint)) var(--tint-hue))
+  );
+  --muted-foreground: light-dark(
+    oklch(0.5 calc(0.014 * var(--tint)) var(--tint-hue)),
+    oklch(0.72 calc(0.012 * var(--tint)) var(--tint-hue))
+  );
+
+  --destructive: light-dark(oklch(0.52 0.19 27), oklch(0.74 0.15 24));
+
+  /* Hairlines are decoration. Controls need an outline that holds 3:1. */
+  --border: light-dark(
+    oklch(0.905 calc(0.006 * var(--tint)) var(--tint-hue)),
+    oklch(0.3 calc(0.01 * var(--tint)) var(--tint-hue))
+  );
+  --input: light-dark(
+    oklch(0.64 calc(0.012 * var(--tint)) var(--tint-hue)),
+    oklch(0.53 calc(0.014 * var(--tint)) var(--tint-hue))
+  );
+
+  /* Derived from the accent colour. See lib/accent.ts. */
+  --primary: light-dark(#7c3aed, #894bfd);
+  --primary-hover: light-dark(#6f24db, #7b38eb);
+  --primary-foreground: light-dark(#ffffff, #ffffff);
+  --primary-text: light-dark(#7c3aed, #9e7bff);
+  --primary-soft: light-dark(#ebe8ff, #2a2244);
+  --ring: var(--primary);
+
+  --shadow-color: light-dark(oklch(0.2 0.02 var(--tint-hue) / 0.14), oklch(0 0 0 / 0.5));
+
+  /* Buttons, fields and menu rows share one height, which fits a fingertip on
+     touch screens. */
+  --control: 2rem;
+  /* Space that the phone navigation covers at the bottom of the screen. */
+  --nav-inset: 0px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control: 2.75rem;
+  }
+}
+
+@media (width < 48rem) {
+  :root:has([data-app-shell]) {
+    --nav-inset: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+  }
+}
+
+.light {
+  color-scheme: light;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+}
+
+/* For components added from shadcn/ui. Prefer a token over dark: in our own. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(html:not(.light) *) {
+      @slot;
+    }
+  }
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+}
+
+@theme {
+  /* text-sm is the body size. Larger steps are for headings. */
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5rem;
+  --text-lg--letter-spacing: -0.01em;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-xl--letter-spacing: -0.015em;
+
+  /* sm: inside a control. md: controls. lg: menus. xl: panels. */
+  --radius-*: initial;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+
+  /* md: menus. lg: anything that floats over the whole page. */
+  --shadow-*: initial;
+  --shadow-md: 0 1px 2px var(--shadow-color), 0 4px 12px -2px var(--shadow-color);
+  --shadow-lg: 0 2px 4px var(--shadow-color), 0 12px 32px -6px var(--shadow-color);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* The width of a page's content, and of a form or a message in it. */
+  --container-page: 64rem;
+  --container-form: 28rem;
+
+  --animate-appear: appear 200ms 150ms both;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-canvas: var(--canvas);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
+  --color-primary-soft: var(--primary-soft);
+
+  --spacing-control: var(--control);
+  --spacing-nav-inset: var(--nav-inset);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-    }
-  body {
-    @apply bg-background text-foreground;
-    }
+    @apply border-border;
+  }
+
   html {
     @apply font-sans;
+    accent-color: var(--primary);
+    scrollbar-color: var(--input) transparent;
+    /* Keeps a focused element clear of the phone navigation. */
+    scroll-padding-block: 1rem calc(var(--nav-inset) + 1rem);
+  }
+
+  /* Without scaling, a 4K screen would show a small island of small text. */
+  @media (width >= 160rem) {
+    html {
+      font-size: 112.5%;
     }
+  }
+
+  @media (width >= 200rem) {
+    html {
+      font-size: 125%;
+    }
+  }
+
+  body {
+    @apply bg-background text-sm text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Headings take focus after navigation so that screen readers announce them.
+     They are not controls, so they get no ring. */
+  :where(h1)[tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }

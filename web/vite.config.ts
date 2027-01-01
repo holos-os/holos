@@ -17,6 +17,9 @@ export default defineConfig({
   build: {
     // The content security policy does not allow fonts or scripts from data: URLs.
     assetsInlineLimit: 0,
+    // The first browsers with light-dark(), which the design tokens rely on.
+    // For older ones, Vite would rewrite it in a way that lib/accent.ts cannot.
+    cssTarget: ["chrome123", "edge123", "firefox120", "safari17.5", "ios17.5"],
   },
   server: {
     host: "127.0.0.1",
