@@ -120,9 +120,10 @@ Queries take the current time as an argument, so that tests can choose it. Domai
 - Add a component with `pnpm exec shadcn add <name>`, then make it use the tokens and controls below.
 - Pages that need a session live in `web/src/routes/_app/` and render a `Page`, which sets the heading, width and browser title. Navigating moves focus to its `h1`.
 - List a new module in `web/src/lib/modules.ts`, and set `available` once it works.
-- Put what an RPC returned into the app state with `useUpdateAppState`. The theme, the accent, redirects and the end of a session all follow from it.
+- Put what an RPC returned into the app state with `useUpdateAppState`, and await it. The theme, the accent, redirects and the end of a session all follow from it.
+- To show a change before it is saved, read it from the pending mutation, as `useTheme` does. The app state holds only what the server has accepted, so a failure needs no undoing.
 - The server owns `/api`, `/auth`, `/healthz` and `/readyz`. Every other path is a page.
-- The content security policy allows only same-origin resources and no inline scripts. Vite does not apply it, so check with `task build`.
+- The content security policy allows only same-origin resources and no inline scripts. Vite does not apply it, so check with `task build`. `web/public/theme.js` is a file of its own for that reason: it applies the remembered theme before the first paint.
 
 ### Design
 
