@@ -1,0 +1,6 @@
+* text=auto eol=lf
+/backend/gen/** linguist-generated
+/backend/internal/pgdb/dbgen/** linguist-generated
+/web/src/gen/** linguist-generated
+/web/src/routeTree.gen.ts linguist-generated
+/web/pnpm-lock.yaml linguist-generated
