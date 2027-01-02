@@ -10,21 +10,30 @@ interface SegmentedProps<Value> {
 
 /** Radio buttons as a row, for two or three short options. Goes inside a Fieldset. */
 function Segmented<Value>({ items, value, onValueChange }: SegmentedProps<Value>) {
+  const selected = items.findIndex((item) => item.value === value);
   return (
     <RadioGroupPrimitive
       value={value}
       onValueChange={(next) => onValueChange(next as Value)}
-      className="grid h-control auto-cols-fr grid-flow-col rounded-md border border-input bg-background"
+      className="group relative grid h-control auto-cols-fr grid-flow-col rounded-lg bg-accent"
     >
+      {/* Slides to the option that is clicked, and jumps with the keyboard. */}
+      <span
+        aria-hidden
+        className="absolute inset-y-0.5 left-0.5 rounded-md border border-thumb-border bg-thumb shadow-sm transition-[translate] duration-180 ease-out group-has-focus-visible:transition-none"
+        style={{
+          width: `calc((100% - 0.25rem) / ${items.length})`,
+          translate: `${selected * 100}%`,
+        }}
+      />
       {items.map((item) => (
         <RadioPrimitive.Root
           key={String(item.value)}
           value={item.value}
           className={cn(
-            "-m-px flex cursor-pointer items-center justify-center gap-2 rounded-md border border-transparent px-3 text-sm text-muted-foreground select-none",
+            "relative flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-sm text-muted-foreground select-none",
             "hover:text-foreground focus-visible:outline-offset-0",
-            "data-checked:border-primary data-checked:bg-primary-soft data-checked:font-medium data-checked:text-primary-text",
-            "[&_svg]:size-4 [&_svg]:shrink-0",
+            "data-checked:font-medium data-checked:text-foreground",
           )}
         >
           {item.label}

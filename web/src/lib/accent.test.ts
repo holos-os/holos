@@ -61,6 +61,8 @@ describe.each(["light", "dark"] as const)("in the %s theme", (theme) => {
     expect(tooWeak(token("foreground", theme, hex), 7)).toEqual([]);
     expect(tooWeak(token("muted-foreground", theme, hex), 4.5)).toEqual([]);
     expect(tooWeak(token("input", theme, hex), 3, ["canvas", "background", "popover"])).toEqual([]);
+    expect(tooWeak(token("thumb-border", theme, hex), 3, ["accent"])).toEqual([]);
+    expect(tooWeak(token("foreground", theme, hex), 7, ["thumb"])).toEqual([]);
   });
 });
 
