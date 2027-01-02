@@ -215,6 +215,9 @@ importers:
       cn:
         specifier: 0.5.2
         version: 0.5.2
+      country-flag-icons:
+        specifier: 1.6.22
+        version: 1.6.22
       culori:
         specifier: 4.0.2
         version: 4.0.2
@@ -1404,6 +1407,9 @@ packages:
 
   cookie-es@3.1.1:
     resolution: {integrity: sha512-UaXxwISYJPTr9hwQxMFYZ7kNhSXboMXP+Z3TRX6f1/NyaGPfuNUZOWP1pUEb75B2HjfklIYLVRfWiFZJyC6Npg==}
+
+  country-flag-icons@1.6.22:
+    resolution: {integrity: sha512-yCKhjLWS/LOzwhhowiMDdjKqhCdWZSoF59NallmQdwqnidhmrrlFrPFgbu2GzhnuKqDtVhfFPwk14suoomsNvg==}
 
   cross-spawn@7.1.2:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
@@ -3610,6 +3616,8 @@ snapshots:
   convert-source-map@2.0.0: {}
 
   cookie-es@3.1.1: {}
+
+  country-flag-icons@1.6.22: {}
 
   cross-spawn@7.1.2:
     dependencies:

@@ -83,11 +83,6 @@ export function PreferencesStep({ onDone, onBack }: { onDone: () => void; onBack
     <StepLayout
       step="Preferences"
       title="Set your preferences"
-      description={
-        saved.country
-          ? "They apply to you on every device."
-          : "These are suggestions from your browser. They apply to you on every device."
-      }
       error={save.error}
       submitLabel="Continue"
       pending={save.isPending}
@@ -103,7 +98,8 @@ export function PreferencesStep({ onDone, onBack }: { onDone: () => void; onBack
           items={countries}
           value={values.country}
           onValueChange={(country) => set({ country })}
-          placeholder="Search countries"
+          placeholder="Choose a country"
+          searchLabel="Search countries"
           emptyText="No country matches."
         />
         <FieldError>{countryMissing && "Choose your country."}</FieldError>
@@ -115,7 +111,8 @@ export function PreferencesStep({ onDone, onBack }: { onDone: () => void; onBack
           items={timeZones}
           value={values.timeZone}
           onValueChange={(timeZone) => set({ timeZone })}
-          placeholder="Search cities"
+          placeholder="Choose a time zone"
+          searchLabel="Search cities"
           emptyText="No time zone matches. Try the nearest large city."
         />
       </Field>

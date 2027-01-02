@@ -2,6 +2,8 @@
 export interface Option {
   value: string;
   label: string;
+  /** The URL of a small picture shown before the label, such as a flag. */
+  image?: string;
   /** Shown beside the label. */
   detail?: string;
   /** Found by searching, but not shown. */

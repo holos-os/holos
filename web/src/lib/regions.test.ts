@@ -15,6 +15,11 @@ describe("searching countries", () => {
     expect(countries.filter(({ label, value }) => label === value)).toEqual([]);
   });
 
+  test("every country has a flag", () => {
+    const withoutFlag = countries.filter(({ image, value }) => !image?.endsWith(`/${value}.svg`));
+    expect(withoutFlag).toEqual([]);
+  });
+
   test.each([
     ["uk", "GB"],
     ["  united KING", "GB"],

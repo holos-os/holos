@@ -15,7 +15,7 @@ const steps = ["Account", "Appearance", "Preferences", "Finish"] as const;
 interface StepLayoutProps {
   step: (typeof steps)[number];
   title: string;
-  description: ReactNode;
+  description?: ReactNode;
   children?: ReactNode;
   /** What went wrong when the step was submitted. */
   error?: unknown;
@@ -39,7 +39,9 @@ export function StepLayout({
 }: StepLayoutProps) {
   return (
     <EntryLayout title={title} above={<Progress step={step} />} footer={<SignedInAs />}>
-      <p className="mt-1.5 text-pretty text-muted-foreground">{description}</p>
+      {description && (
+        <p className="mt-1.5 text-pretty text-muted-foreground">{description}</p>
+      )}
       <form
         noValidate
         className="mt-6 flex flex-col gap-6"

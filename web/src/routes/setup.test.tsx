@@ -159,10 +159,8 @@ test("setup goes from the appearance to the dashboard", async () => {
   expect(saved).toEqual([{ theme: Theme.DARK, accentColor: "#16a34a" }]);
 
   // The browser prefers the light theme, and its suggestions must not bring it back.
-  const country = screen.getByLabelText("Country");
-  await user.click(country);
-  await user.clear(country);
-  await user.type(country, "holl");
+  await user.click(screen.getByLabelText("Country"));
+  await user.keyboard("holl");
   await user.click(await screen.findByRole("option", { name: "Netherlands" }));
   await continueTo("Ready to go");
   expect(saved).toEqual([{ theme: Theme.DARK, accentColor: "#16a34a" }, { country: "NL" }]);
@@ -273,6 +271,48 @@ test("the colour popup works with the keyboard", async () => {
   await user.tab({ shift: true });
   await user.keyboard("{End}");
   expect(values()).toEqual(["100%", "83%", "273°"]);
+});
+
+const options = () => screen.queryAllByRole("option").map((option) => option.textContent);
+
+const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+test("typing in a list searches it, whatever is chosen", async () => {
+  const { viewer, ...state } = appStates.settingUp(SetupStep.PREFERENCES);
+  const preferences = { ...viewer.preferences, country: "GB" };
+  renderApp("/", ({ service }) => {
+    service(AppService, { getAppState: () => ({ ...state, viewer: { ...viewer, preferences } }) });
+  });
+  const user = userEvent.setup();
+  const country = await screen.findByLabelText("Country");
+  expect(country.textContent).toBe("United Kingdom");
+
+  await user.click(country);
+  await waitFor(() => expect(options()).toHaveLength(249));
+  expect(screen.getByRole("option", { selected: true }).textContent).toBe("United Kingdom");
+  await user.keyboard("nether");
+  expect(options()).toEqual(["Caribbean Netherlands", "Netherlands"]);
+
+  // Closing without a choice keeps the last one, and forgets the search.
+  await user.keyboard("{Escape}");
+  await closed();
+  expect(country.textContent).toBe("United Kingdom");
+  await waitFor(() => expect(document.activeElement).toBe(country));
+
+  // The control has the focus by now, so this click does not move it there.
+  await user.click(country);
+  await waitFor(() => expect(options()).toHaveLength(249));
+  await user.keyboard("fra");
+  expect(options()).toEqual(["France"]);
+  await user.keyboard("{Escape}");
+  await closed();
+
+  // Typing while the list is closed searches too, and Enter does not submit the step.
+  await waitFor(() => expect(document.activeElement).toBe(country));
+  await user.keyboard("holl{Enter}");
+  await closed();
+  expect(country.textContent).toBe("Netherlands");
+  expect(screen.getByRole("heading", { name: "Set your preferences" })).toBeTruthy();
 });
 
 test("setup resumes at the server's step and shows its errors", async () => {

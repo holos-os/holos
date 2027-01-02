@@ -138,14 +138,35 @@ test("setup can be interrupted and finished in another browser", async ({ page, 
   });
 
   await test.step("set the preferences", async () => {
-    await expect(other.getByLabel("Country")).toHaveValue("United Kingdom");
+    const country = other.getByRole("combobox", { name: "Country" });
+    await expect(country).toHaveText("United Kingdom");
     await expect(other.getByLabel("Date format")).toHaveText("31/12/2027");
     await expect(other.getByRole("radio", { name: "14:30" })).toBeChecked();
 
-    const timeZone = other.getByLabel("Time zone");
-    await expect(timeZone).toHaveValue("Europe/London");
-    await timeZone.fill("auckl");
+    // Typing after a click searches, rather than adding to the name of the choice.
+    // The second click is on a control that already has the focus.
+    await country.click();
+    await expect(other.getByRole("option", { name: "United Kingdom" })).toBeInViewport();
+    await other.keyboard.press("Escape");
+    await expect(other.getByRole("option")).toHaveCount(0);
+    await expect(country).toBeFocused();
+    await country.click();
+    await other.keyboard.type("nether");
+    await expect(other.getByRole("option")).toHaveText(["Caribbean Netherlands", "Netherlands"]);
+    await expectAccessible(other);
+    await other.keyboard.press("ArrowDown");
+    await other.keyboard.press("Enter");
+    await expect(country).toHaveText("Netherlands");
+    await expect(country).toBeFocused();
+    // The content security policy allows the flag, and the server has it.
+    await expect(country.locator("img")).not.toHaveJSProperty("naturalWidth", 0);
+
+    const timeZone = other.getByRole("combobox", { name: "Time zone" });
+    await expect(timeZone).toHaveText("Europe/London");
+    await timeZone.click();
+    await other.keyboard.type("auckl");
     await other.getByRole("option", { name: "Pacific/Auckland" }).click();
+    await expect(timeZone).toHaveText("Pacific/Auckland");
     await other.getByLabel("Date format").click();
     await other.getByRole("option", { name: "31.12.2027" }).click();
     await expect(other.getByLabel("Date format")).toHaveText("31.12.2027");

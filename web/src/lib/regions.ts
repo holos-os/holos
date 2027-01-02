@@ -1,3 +1,4 @@
+import { flagOf } from "@/lib/flags";
 import type { Option } from "@/lib/options";
 
 // ISO 3166-1 alpha-2. Browsers can name countries but cannot list them.
@@ -47,6 +48,7 @@ export function countryOptions(): Option[] {
     .map((code) => ({
       value: code,
       label: names.of(code) ?? code,
+      image: flagOf(code),
       keywords: `${code} ${otherNames[code] ?? ""}`,
     }))
     .toSorted((a, b) => a.label.localeCompare(b.label, "en-GB"));

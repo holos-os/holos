@@ -103,12 +103,12 @@
 /*
  * The box of a page outside the app shell is alone on the screen, so a large one
  * scales it further than the html rules below scale the app. The top is where the
- * tallest box, of about 40rem, is centred. All share it, so that it stays in place
+ * tallest box, of about 37rem, is centred. All share it, so that it stays in place
  * from one step of setup to the next.
  */
 @media (width >= 160rem) and (height >= 75rem) {
   :root:has([data-entry]) {
-    --entry-top: calc(50dvh - 20rem);
+    --entry-top: calc(50dvh - 18.5rem);
     font-size: 137.5%;
   }
 }

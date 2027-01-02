@@ -55,7 +55,6 @@ export function AppearanceStep({ onDone }: { onDone: () => void }) {
     <StepLayout
       step="Appearance"
       title="Choose how Holos looks"
-      description="This page changes as you choose, and only for you."
       error={save.error}
       submitLabel="Continue"
       pending={save.isPending}
