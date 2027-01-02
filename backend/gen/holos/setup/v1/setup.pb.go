@@ -81,25 +81,27 @@ func (SetupState) EnumDescriptor() ([]byte, []int) {
 type SetupStep int32
 
 const (
-	SetupStep_SETUP_STEP_UNSPECIFIED       SetupStep = 0
-	SetupStep_SETUP_STEP_INSTANCE_SETTINGS SetupStep = 1
-	SetupStep_SETUP_STEP_PREFERENCES       SetupStep = 2
-	SetupStep_SETUP_STEP_FINISH            SetupStep = 3
+	SetupStep_SETUP_STEP_UNSPECIFIED SetupStep = 0
+	// Theme and accent colour.
+	SetupStep_SETUP_STEP_APPEARANCE SetupStep = 1
+	// Country, time zone and formats.
+	SetupStep_SETUP_STEP_PREFERENCES SetupStep = 2
+	SetupStep_SETUP_STEP_FINISH      SetupStep = 3
 )
 
 // Enum value maps for SetupStep.
 var (
 	SetupStep_name = map[int32]string{
 		0: "SETUP_STEP_UNSPECIFIED",
-		1: "SETUP_STEP_INSTANCE_SETTINGS",
+		1: "SETUP_STEP_APPEARANCE",
 		2: "SETUP_STEP_PREFERENCES",
 		3: "SETUP_STEP_FINISH",
 	}
 	SetupStep_value = map[string]int32{
-		"SETUP_STEP_UNSPECIFIED":       0,
-		"SETUP_STEP_INSTANCE_SETTINGS": 1,
-		"SETUP_STEP_PREFERENCES":       2,
-		"SETUP_STEP_FINISH":            3,
+		"SETUP_STEP_UNSPECIFIED": 0,
+		"SETUP_STEP_APPEARANCE":  1,
+		"SETUP_STEP_PREFERENCES": 2,
+		"SETUP_STEP_FINISH":      3,
 	}
 )
 
@@ -336,10 +338,10 @@ const file_holos_setup_v1_setup_proto_rawDesc = "" +
 	"\x17SETUP_STATE_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eSETUP_STATE_BOOTSTRAP_REQUIRED\x10\x01\x12\x1b\n" +
 	"\x17SETUP_STATE_IN_PROGRESS\x10\x02\x12\x18\n" +
-	"\x14SETUP_STATE_COMPLETE\x10\x03*|\n" +
+	"\x14SETUP_STATE_COMPLETE\x10\x03*u\n" +
 	"\tSetupStep\x12\x1a\n" +
-	"\x16SETUP_STEP_UNSPECIFIED\x10\x00\x12 \n" +
-	"\x1cSETUP_STEP_INSTANCE_SETTINGS\x10\x01\x12\x1a\n" +
+	"\x16SETUP_STEP_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15SETUP_STEP_APPEARANCE\x10\x01\x12\x1a\n" +
 	"\x16SETUP_STEP_PREFERENCES\x10\x02\x12\x15\n" +
 	"\x11SETUP_STEP_FINISH\x10\x032\xdd\x01\n" +
 	"\fSetupService\x12[\n" +

@@ -35,7 +35,7 @@ message Event {
   string id = 1;
   EventKind kind = 2;
   string title = 3;
-  // #RRGGBB, lower case. Empty means the instance's accent colour.
+  // #RRGGBB, lower case. Empty means the user's accent colour.
   string color = 4;
   // Empty if there is none.
   string location = 5;

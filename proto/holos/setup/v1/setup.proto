@@ -8,7 +8,6 @@ import "holos/authz/v1/authz.proto";
 // SetupService takes a new instance from no users to ready for use.
 //
 // The values chosen in each step are saved with
-// InstanceService.UpdateInstanceSettings and
 // PreferencesService.UpdatePreferences. CompleteSetupStep only records progress.
 service SetupService {
   // BeginSetup exchanges the bootstrap token for a sign-in that is allowed to
@@ -38,7 +37,9 @@ enum SetupState {
 // The steps, in order.
 enum SetupStep {
   SETUP_STEP_UNSPECIFIED = 0;
-  SETUP_STEP_INSTANCE_SETTINGS = 1;
+  // Theme and accent colour.
+  SETUP_STEP_APPEARANCE = 1;
+  // Country, time zone and formats.
   SETUP_STEP_PREFERENCES = 2;
   SETUP_STEP_FINISH = 3;
 }

@@ -3,14 +3,13 @@ syntax = "proto3";
 package holos.app.v1;
 
 import "holos/authz/v1/authz.proto";
-import "holos/instance/v1/instance.proto";
 import "holos/preferences/v1/preferences.proto";
 import "holos/setup/v1/setup.proto";
 
 // AppService tells the web app what to render.
 service AppService {
-  // GetAppState is called once before the first render. Anonymous callers get
-  // everything except viewer.
+  // GetAppState is called once before the first render. Anonymous callers only
+  // learn the setup state.
   rpc GetAppState(GetAppStateRequest) returns (GetAppStateResponse) {
     option (holos.authz.v1.rule) = {public: true};
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -21,9 +20,8 @@ message GetAppStateRequest {}
 
 message GetAppStateResponse {
   holos.setup.v1.SetupState setup_state = 1;
-  holos.instance.v1.InstanceSettings instance_settings = 2;
   // Set only when the caller is signed in.
-  Viewer viewer = 3;
+  Viewer viewer = 2;
 }
 
 // Viewer is the signed-in user.

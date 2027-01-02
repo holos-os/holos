@@ -6,8 +6,6 @@ import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegen
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Permission } from "../../authz/v1/authz_pb.js";
 import { file_holos_authz_v1_authz } from "../../authz/v1/authz_pb.js";
-import type { InstanceSettings } from "../../instance/v1/instance_pb.js";
-import { file_holos_instance_v1_instance } from "../../instance/v1/instance_pb.js";
 import type { Preferences } from "../../preferences/v1/preferences_pb.js";
 import { file_holos_preferences_v1_preferences } from "../../preferences/v1/preferences_pb.js";
 import type { SetupState, SetupStep } from "../../setup/v1/setup_pb.js";
@@ -18,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file holos/app/v1/app.proto.
  */
 export const file_holos_app_v1_app: GenFile = /*@__PURE__*/
-  fileDesc("ChZob2xvcy9hcHAvdjEvYXBwLnByb3RvEgxob2xvcy5hcHAudjEiFAoSR2V0QXBwU3RhdGVSZXF1ZXN0IqwBChNHZXRBcHBTdGF0ZVJlc3BvbnNlEi8KC3NldHVwX3N0YXRlGAEgASgOMhouaG9sb3Muc2V0dXAudjEuU2V0dXBTdGF0ZRI+ChFpbnN0YW5jZV9zZXR0aW5ncxgCIAEoCzIjLmhvbG9zLmluc3RhbmNlLnYxLkluc3RhbmNlU2V0dGluZ3MSJAoGdmlld2VyGAMgASgLMhQuaG9sb3MuYXBwLnYxLlZpZXdlciLCAQoGVmlld2VyEiAKBHVzZXIYASABKAsyEi5ob2xvcy5hcHAudjEuVXNlchI2CgtwcmVmZXJlbmNlcxgCIAEoCzIhLmhvbG9zLnByZWZlcmVuY2VzLnYxLlByZWZlcmVuY2VzEi8KC3Blcm1pc3Npb25zGAMgAygOMhouaG9sb3MuYXV0aHoudjEuUGVybWlzc2lvbhItCgpzZXR1cF9zdGVwGAQgASgOMhkuaG9sb3Muc2V0dXAudjEuU2V0dXBTdGVwIi8KBFVzZXISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRINCgVlbWFpbBgDIAEoCTJlCgpBcHBTZXJ2aWNlElcKC0dldEFwcFN0YXRlEiAuaG9sb3MuYXBwLnYxLkdldEFwcFN0YXRlUmVxdWVzdBohLmhvbG9zLmFwcC52MS5HZXRBcHBTdGF0ZVJlc3BvbnNlIgOQAgFCqAEKEGNvbS5ob2xvcy5hcHAudjFCCEFwcFByb3RvUAFaOGdpdGh1Yi5jb20vaG9sb3Mtb3MvaG9sb3MvYmFja2VuZC9nZW4vaG9sb3MvYXBwL3YxO2FwcHYxogIDSEFYqgIMSG9sb3MuQXBwLlYxygIMSG9sb3NcQXBwXFYx4gIYSG9sb3NcQXBwXFYxXEdQQk1ldGFkYXRh6gIOSG9sb3M6OkFwcDo6VjFiBnByb3RvMw", [file_holos_authz_v1_authz, file_holos_instance_v1_instance, file_holos_preferences_v1_preferences, file_holos_setup_v1_setup]);
+  fileDesc("ChZob2xvcy9hcHAvdjEvYXBwLnByb3RvEgxob2xvcy5hcHAudjEiFAoSR2V0QXBwU3RhdGVSZXF1ZXN0ImwKE0dldEFwcFN0YXRlUmVzcG9uc2USLwoLc2V0dXBfc3RhdGUYASABKA4yGi5ob2xvcy5zZXR1cC52MS5TZXR1cFN0YXRlEiQKBnZpZXdlchgCIAEoCzIULmhvbG9zLmFwcC52MS5WaWV3ZXIiwgEKBlZpZXdlchIgCgR1c2VyGAEgASgLMhIuaG9sb3MuYXBwLnYxLlVzZXISNgoLcHJlZmVyZW5jZXMYAiABKAsyIS5ob2xvcy5wcmVmZXJlbmNlcy52MS5QcmVmZXJlbmNlcxIvCgtwZXJtaXNzaW9ucxgDIAMoDjIaLmhvbG9zLmF1dGh6LnYxLlBlcm1pc3Npb24SLQoKc2V0dXBfc3RlcBgEIAEoDjIZLmhvbG9zLnNldHVwLnYxLlNldHVwU3RlcCIvCgRVc2VyEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFZW1haWwYAyABKAkyZQoKQXBwU2VydmljZRJXCgtHZXRBcHBTdGF0ZRIgLmhvbG9zLmFwcC52MS5HZXRBcHBTdGF0ZVJlcXVlc3QaIS5ob2xvcy5hcHAudjEuR2V0QXBwU3RhdGVSZXNwb25zZSIDkAIBQqgBChBjb20uaG9sb3MuYXBwLnYxQghBcHBQcm90b1ABWjhnaXRodWIuY29tL2hvbG9zLW9zL2hvbG9zL2JhY2tlbmQvZ2VuL2hvbG9zL2FwcC92MTthcHB2MaICA0hBWKoCDEhvbG9zLkFwcC5WMcoCDEhvbG9zXEFwcFxWMeICGEhvbG9zXEFwcFxWMVxHUEJNZXRhZGF0YeoCDkhvbG9zOjpBcHA6OlYxYgZwcm90bzM", [file_holos_authz_v1_authz, file_holos_preferences_v1_preferences, file_holos_setup_v1_setup]);
 
 /**
  * @generated from message holos.app.v1.GetAppStateRequest
@@ -43,14 +41,9 @@ export type GetAppStateResponse = Message<"holos.app.v1.GetAppStateResponse"> & 
   setupState: SetupState;
 
   /**
-   * @generated from field: holos.instance.v1.InstanceSettings instance_settings = 2;
-   */
-  instanceSettings?: InstanceSettings | undefined;
-
-  /**
    * Set only when the caller is signed in.
    *
-   * @generated from field: holos.app.v1.Viewer viewer = 3;
+   * @generated from field: holos.app.v1.Viewer viewer = 2;
    */
   viewer?: Viewer | undefined;
 };
@@ -138,8 +131,8 @@ export const UserSchema: GenMessage<User> = /*@__PURE__*/
  */
 export const AppService: GenService<{
   /**
-   * GetAppState is called once before the first render. Anonymous callers get
-   * everything except viewer.
+   * GetAppState is called once before the first render. Anonymous callers only
+   * learn the setup state.
    *
    * @generated from rpc holos.app.v1.AppService.GetAppState
    */

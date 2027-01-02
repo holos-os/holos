@@ -30,14 +30,15 @@ func (r *PreferencesRepository) Preferences(ctx context.Context, userID uuid.UUI
 
 func (r *PreferencesRepository) UpdatePreferences(ctx context.Context, userID uuid.UUID, changes preferences.Changes, now time.Time) (preferences.Preferences, error) {
 	row, err := r.queries.UpdatePreferences(ctx, dbgen.UpdatePreferencesParams{
-		UserID:     userID,
-		Theme:      (*string)(changes.Theme),
-		Country:    changes.Country,
-		TimeZone:   changes.TimeZone,
-		DateFormat: (*string)(changes.DateFormat),
-		TimeFormat: (*string)(changes.TimeFormat),
-		WeekStart:  (*string)(changes.WeekStart),
-		Now:        now,
+		UserID:      userID,
+		Theme:       (*string)(changes.Theme),
+		AccentColor: changes.AccentColor,
+		Country:     changes.Country,
+		TimeZone:    changes.TimeZone,
+		DateFormat:  (*string)(changes.DateFormat),
+		TimeFormat:  (*string)(changes.TimeFormat),
+		WeekStart:   (*string)(changes.WeekStart),
+		Now:         now,
 	})
 	if err != nil {
 		return preferences.Preferences{}, fmt.Errorf("update preferences: %w", err)
@@ -47,11 +48,14 @@ func (r *PreferencesRepository) UpdatePreferences(ctx context.Context, userID uu
 
 func toPreferences(row dbgen.UserPreference) preferences.Preferences {
 	p := preferences.Preferences{
-		Theme:      preferences.Theme(row.Theme),
-		TimeZone:   row.TimeZone,
-		DateFormat: preferences.DateFormat(row.DateFormat),
-		TimeFormat: preferences.TimeFormat(row.TimeFormat),
-		WeekStart:  preferences.WeekStart(row.WeekStart),
+		AccentColor: row.AccentColor,
+		TimeZone:    row.TimeZone,
+		DateFormat:  preferences.DateFormat(row.DateFormat),
+		TimeFormat:  preferences.TimeFormat(row.TimeFormat),
+		WeekStart:   preferences.WeekStart(row.WeekStart),
+	}
+	if row.Theme != nil {
+		p.Theme = preferences.Theme(*row.Theme)
 	}
 	if row.Country != nil {
 		p.Country = *row.Country

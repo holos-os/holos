@@ -25,7 +25,6 @@ import (
 	"github.com/holos-os/holos/backend/internal/domain/auth"
 	"github.com/holos-os/holos/backend/internal/domain/clock"
 	"github.com/holos-os/holos/backend/internal/domain/dashboard"
-	"github.com/holos-os/holos/backend/internal/domain/instance"
 	"github.com/holos-os/holos/backend/internal/domain/preferences"
 	"github.com/holos-os/holos/backend/internal/domain/setup"
 	"github.com/holos-os/holos/backend/internal/oidc"
@@ -69,7 +68,6 @@ func Options(cfg config.Config, log *zap.Logger) fx.Option {
 		// Repositories, each provided as the interface that its domain defines
 		fx.Provide(
 			fx.Annotate(pgdb.NewAuthRepository, fx.As(new(auth.Repository))),
-			fx.Annotate(pgdb.NewInstanceRepository, fx.As(new(instance.Repository))),
 			fx.Annotate(pgdb.NewPreferencesRepository, fx.As(new(preferences.Repository))),
 			fx.Annotate(pgdb.NewSetupRepository, fx.As(new(setup.Repository))),
 		),
@@ -78,7 +76,6 @@ func Options(cfg config.Config, log *zap.Logger) fx.Option {
 		fx.Provide(
 			fx.Annotate(auth.NewService, fx.As(fx.Self()), fx.As(new(rpc.Authenticator))),
 			dashboard.NewService,
-			instance.NewService,
 			fx.Annotate(preferences.NewService, fx.As(fx.Self()), fx.As(new(dashboard.Preferences))),
 			newSetupService,
 		),
@@ -88,7 +85,6 @@ func Options(cfg config.Config, log *zap.Logger) fx.Option {
 			rpc.NewAppHandler,
 			rpc.NewAuthHandler,
 			rpc.NewDashboardHandler,
-			rpc.NewInstanceHandler,
 			rpc.NewPreferencesHandler,
 			rpc.NewSetupHandler,
 			newTracingInterceptor,

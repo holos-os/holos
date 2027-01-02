@@ -9,7 +9,7 @@ import { enumDesc, fileDesc } from "@bufbuild/protobuf/codegenv2";
  * Describes the file holos/authz/v1/authz.proto.
  */
 export const file_holos_authz_v1_authz: GenFile = /*@__PURE__*/
-  fileDesc("Chpob2xvcy9hdXRoei92MS9hdXRoei5wcm90bxIOaG9sb3MuYXV0aHoudjEqrgEKClBlcm1pc3Npb24SGgoWUEVSTUlTU0lPTl9VTlNQRUNJRklFRBAAEiAKHFBFUk1JU1NJT05fUFJFRkVSRU5DRVNfV1JJVEUQARIdChlQRVJNSVNTSU9OX0RBU0hCT0FSRF9SRUFEEAISGwoXUEVSTUlTU0lPTl9TRVRVUF9NQU5BR0UQAxImCiJQRVJNSVNTSU9OX0lOU1RBTkNFX1NFVFRJTkdTX1dSSVRFEARCuAEKEmNvbS5ob2xvcy5hdXRoei52MUIKQXV0aHpQcm90b1ABWjxnaXRodWIuY29tL2hvbG9zLW9zL2hvbG9zL2JhY2tlbmQvZ2VuL2hvbG9zL2F1dGh6L3YxO2F1dGh6djGiAgNIQViqAg5Ib2xvcy5BdXRoei5WMcoCDkhvbG9zXEF1dGh6XFYx4gIaSG9sb3NcQXV0aHpcVjFcR1BCTWV0YWRhdGHqAhBIb2xvczo6QXV0aHo6OlYxYgZwcm90bzM");
+  fileDesc("Chpob2xvcy9hdXRoei92MS9hdXRoei5wcm90bxIOaG9sb3MuYXV0aHoudjEqhgEKClBlcm1pc3Npb24SGgoWUEVSTUlTU0lPTl9VTlNQRUNJRklFRBAAEiAKHFBFUk1JU1NJT05fUFJFRkVSRU5DRVNfV1JJVEUQARIdChlQRVJNSVNTSU9OX0RBU0hCT0FSRF9SRUFEEAISGwoXUEVSTUlTU0lPTl9TRVRVUF9NQU5BR0UQA0K4AQoSY29tLmhvbG9zLmF1dGh6LnYxQgpBdXRoelByb3RvUAFaPGdpdGh1Yi5jb20vaG9sb3Mtb3MvaG9sb3MvYmFja2VuZC9nZW4vaG9sb3MvYXV0aHovdjE7YXV0aHp2MaICA0hBWKoCDkhvbG9zLkF1dGh6LlYxygIOSG9sb3NcQXV0aHpcVjHiAhpIb2xvc1xBdXRoelxWMVxHUEJNZXRhZGF0YeoCEEhvbG9zOjpBdXRoejo6VjFiBnByb3RvMw");
 
 /**
  * Permission names one thing a caller may be allowed to do. Every value must
@@ -43,13 +43,6 @@ export enum Permission {
    * @generated from enum value: PERMISSION_SETUP_MANAGE = 3;
    */
   SETUP_MANAGE = 3,
-
-  /**
-   * Change instance-wide settings.
-   *
-   * @generated from enum value: PERMISSION_INSTANCE_SETTINGS_WRITE = 4;
-   */
-  INSTANCE_SETTINGS_WRITE = 4,
 }
 
 /**

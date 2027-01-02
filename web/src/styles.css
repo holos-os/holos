@@ -10,8 +10,8 @@
  * decides until <html> gets the class "light" or "dark".
  *
  * The --primary* tokens and the tint are the exception to "defined here": they
- * are derived from the instance's accent colour by lib/accent.ts. The values
- * below are those of the default accent, for the moment before it is known.
+ * are derived from the user's accent colour by lib/accent.ts. The values
+ * below are those of the default accent, which pages without a session use.
  */
 
 :root {

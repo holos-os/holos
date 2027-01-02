@@ -10,7 +10,7 @@ import { errorMessage } from "@/lib/errors";
 import { useSignOut } from "@/lib/use-sign-out";
 import { cn } from "@/lib/utils";
 
-const steps = ["Account", "Colour", "Preferences", "Finish"] as const;
+const steps = ["Account", "Appearance", "Preferences", "Finish"] as const;
 
 interface StepLayoutProps {
   step: (typeof steps)[number];
@@ -42,7 +42,7 @@ export function StepLayout({
       <p className="mt-1.5 text-pretty text-muted-foreground">{description}</p>
       <form
         noValidate
-        className="mt-5 flex flex-col gap-5"
+        className="mt-6 flex flex-col gap-6"
         onSubmit={(event) => {
           event.preventDefault();
           onSubmit();
@@ -84,7 +84,7 @@ function Progress({ step }: { step: StepLayoutProps["step"] }) {
           />
           <span
             className={cn(
-              "flex items-center gap-1",
+              "flex items-center gap-0.5",
               // Where the labels would overlap, only the current one is shown.
               index !== current && "@max-[21.5rem]:sr-only",
             )}

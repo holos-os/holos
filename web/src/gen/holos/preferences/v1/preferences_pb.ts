@@ -10,43 +10,52 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file holos/preferences/v1/preferences.proto.
  */
 export const file_holos_preferences_v1_preferences: GenFile = /*@__PURE__*/
-  fileDesc("CiZob2xvcy9wcmVmZXJlbmNlcy92MS9wcmVmZXJlbmNlcy5wcm90bxIUaG9sb3MucHJlZmVyZW5jZXMudjEigAIKC1ByZWZlcmVuY2VzEioKBXRoZW1lGAEgASgOMhsuaG9sb3MucHJlZmVyZW5jZXMudjEuVGhlbWUSDwoHY291bnRyeRgCIAEoCRIRCgl0aW1lX3pvbmUYAyABKAkSNQoLZGF0ZV9mb3JtYXQYBCABKA4yIC5ob2xvcy5wcmVmZXJlbmNlcy52MS5EYXRlRm9ybWF0EjUKC3RpbWVfZm9ybWF0GAUgASgOMiAuaG9sb3MucHJlZmVyZW5jZXMudjEuVGltZUZvcm1hdBIzCgp3ZWVrX3N0YXJ0GAYgASgOMh8uaG9sb3MucHJlZmVyZW5jZXMudjEuV2Vla1N0YXJ0Iv4CChhVcGRhdGVQcmVmZXJlbmNlc1JlcXVlc3QSLwoFdGhlbWUYASABKA4yGy5ob2xvcy5wcmVmZXJlbmNlcy52MS5UaGVtZUgAiAEBEhQKB2NvdW50cnkYAiABKAlIAYgBARIWCgl0aW1lX3pvbmUYAyABKAlIAogBARI6CgtkYXRlX2Zvcm1hdBgEIAEoDjIgLmhvbG9zLnByZWZlcmVuY2VzLnYxLkRhdGVGb3JtYXRIA4gBARI6Cgt0aW1lX2Zvcm1hdBgFIAEoDjIgLmhvbG9zLnByZWZlcmVuY2VzLnYxLlRpbWVGb3JtYXRIBIgBARI4Cgp3ZWVrX3N0YXJ0GAYgASgOMh8uaG9sb3MucHJlZmVyZW5jZXMudjEuV2Vla1N0YXJ0SAWIAQFCCAoGX3RoZW1lQgoKCF9jb3VudHJ5QgwKCl90aW1lX3pvbmVCDgoMX2RhdGVfZm9ybWF0Qg4KDF90aW1lX2Zvcm1hdEINCgtfd2Vla19zdGFydCJTChlVcGRhdGVQcmVmZXJlbmNlc1Jlc3BvbnNlEjYKC3ByZWZlcmVuY2VzGAEgASgLMiEuaG9sb3MucHJlZmVyZW5jZXMudjEuUHJlZmVyZW5jZXMqPwoFVGhlbWUSFQoRVEhFTUVfVU5TUEVDSUZJRUQQABIPCgtUSEVNRV9MSUdIVBABEg4KClRIRU1FX0RBUksQAiqsAQoKRGF0ZUZvcm1hdBIbChdEQVRFX0ZPUk1BVF9VTlNQRUNJRklFRBAAEhkKFURBVEVfRk9STUFUX0RNWV9TTEFTSBABEhkKFURBVEVfRk9STUFUX01EWV9TTEFTSBACEhgKFERBVEVfRk9STUFUX1lNRF9EQVNIEAMSFwoTREFURV9GT1JNQVRfRE1ZX0RPVBAEEhgKFERBVEVfRk9STUFUX0RNWV9URVhUEAUqWwoKVGltZUZvcm1hdBIbChdUSU1FX0ZPUk1BVF9VTlNQRUNJRklFRBAAEhcKE1RJTUVfRk9STUFUXzEyX0hPVVIQARIXChNUSU1FX0ZPUk1BVF8yNF9IT1VSEAIqbgoJV2Vla1N0YXJ0EhoKFldFRUtfU1RBUlRfVU5TUEVDSUZJRUQQABIVChFXRUVLX1NUQVJUX01PTkRBWRABEhcKE1dFRUtfU1RBUlRfU0FUVVJEQVkQAhIVChFXRUVLX1NUQVJUX1NVTkRBWRADMooBChJQcmVmZXJlbmNlc1NlcnZpY2USdAoRVXBkYXRlUHJlZmVyZW5jZXMSLi5ob2xvcy5wcmVmZXJlbmNlcy52MS5VcGRhdGVQcmVmZXJlbmNlc1JlcXVlc3QaLy5ob2xvcy5wcmVmZXJlbmNlcy52MS5VcGRhdGVQcmVmZXJlbmNlc1Jlc3BvbnNlQugBChhjb20uaG9sb3MucHJlZmVyZW5jZXMudjFCEFByZWZlcmVuY2VzUHJvdG9QAVpIZ2l0aHViLmNvbS9ob2xvcy1vcy9ob2xvcy9iYWNrZW5kL2dlbi9ob2xvcy9wcmVmZXJlbmNlcy92MTtwcmVmZXJlbmNlc3YxogIDSFBYqgIUSG9sb3MuUHJlZmVyZW5jZXMuVjHKAhRIb2xvc1xQcmVmZXJlbmNlc1xWMeICIEhvbG9zXFByZWZlcmVuY2VzXFYxXEdQQk1ldGFkYXRh6gIWSG9sb3M6OlByZWZlcmVuY2VzOjpWMWIGcHJvdG8z");
+  fileDesc("CiZob2xvcy9wcmVmZXJlbmNlcy92MS9wcmVmZXJlbmNlcy5wcm90bxIUaG9sb3MucHJlZmVyZW5jZXMudjEilgIKC1ByZWZlcmVuY2VzEioKBXRoZW1lGAEgASgOMhsuaG9sb3MucHJlZmVyZW5jZXMudjEuVGhlbWUSFAoMYWNjZW50X2NvbG9yGAIgASgJEg8KB2NvdW50cnkYAyABKAkSEQoJdGltZV96b25lGAQgASgJEjUKC2RhdGVfZm9ybWF0GAUgASgOMiAuaG9sb3MucHJlZmVyZW5jZXMudjEuRGF0ZUZvcm1hdBI1Cgt0aW1lX2Zvcm1hdBgGIAEoDjIgLmhvbG9zLnByZWZlcmVuY2VzLnYxLlRpbWVGb3JtYXQSMwoKd2Vla19zdGFydBgHIAEoDjIfLmhvbG9zLnByZWZlcmVuY2VzLnYxLldlZWtTdGFydCKqAwoYVXBkYXRlUHJlZmVyZW5jZXNSZXF1ZXN0Ei8KBXRoZW1lGAEgASgOMhsuaG9sb3MucHJlZmVyZW5jZXMudjEuVGhlbWVIAIgBARIZCgxhY2NlbnRfY29sb3IYAiABKAlIAYgBARIUCgdjb3VudHJ5GAMgASgJSAKIAQESFgoJdGltZV96b25lGAQgASgJSAOIAQESOgoLZGF0ZV9mb3JtYXQYBSABKA4yIC5ob2xvcy5wcmVmZXJlbmNlcy52MS5EYXRlRm9ybWF0SASIAQESOgoLdGltZV9mb3JtYXQYBiABKA4yIC5ob2xvcy5wcmVmZXJlbmNlcy52MS5UaW1lRm9ybWF0SAWIAQESOAoKd2Vla19zdGFydBgHIAEoDjIfLmhvbG9zLnByZWZlcmVuY2VzLnYxLldlZWtTdGFydEgGiAEBQggKBl90aGVtZUIPCg1fYWNjZW50X2NvbG9yQgoKCF9jb3VudHJ5QgwKCl90aW1lX3pvbmVCDgoMX2RhdGVfZm9ybWF0Qg4KDF90aW1lX2Zvcm1hdEINCgtfd2Vla19zdGFydCJTChlVcGRhdGVQcmVmZXJlbmNlc1Jlc3BvbnNlEjYKC3ByZWZlcmVuY2VzGAEgASgLMiEuaG9sb3MucHJlZmVyZW5jZXMudjEuUHJlZmVyZW5jZXMqPwoFVGhlbWUSFQoRVEhFTUVfVU5TUEVDSUZJRUQQABIPCgtUSEVNRV9MSUdIVBABEg4KClRIRU1FX0RBUksQAiqsAQoKRGF0ZUZvcm1hdBIbChdEQVRFX0ZPUk1BVF9VTlNQRUNJRklFRBAAEhkKFURBVEVfRk9STUFUX0RNWV9TTEFTSBABEhkKFURBVEVfRk9STUFUX01EWV9TTEFTSBACEhgKFERBVEVfRk9STUFUX1lNRF9EQVNIEAMSFwoTREFURV9GT1JNQVRfRE1ZX0RPVBAEEhgKFERBVEVfRk9STUFUX0RNWV9URVhUEAUqWwoKVGltZUZvcm1hdBIbChdUSU1FX0ZPUk1BVF9VTlNQRUNJRklFRBAAEhcKE1RJTUVfRk9STUFUXzEyX0hPVVIQARIXChNUSU1FX0ZPUk1BVF8yNF9IT1VSEAIqbgoJV2Vla1N0YXJ0EhoKFldFRUtfU1RBUlRfVU5TUEVDSUZJRUQQABIVChFXRUVLX1NUQVJUX01PTkRBWRABEhcKE1dFRUtfU1RBUlRfU0FUVVJEQVkQAhIVChFXRUVLX1NUQVJUX1NVTkRBWRADMooBChJQcmVmZXJlbmNlc1NlcnZpY2USdAoRVXBkYXRlUHJlZmVyZW5jZXMSLi5ob2xvcy5wcmVmZXJlbmNlcy52MS5VcGRhdGVQcmVmZXJlbmNlc1JlcXVlc3QaLy5ob2xvcy5wcmVmZXJlbmNlcy52MS5VcGRhdGVQcmVmZXJlbmNlc1Jlc3BvbnNlQugBChhjb20uaG9sb3MucHJlZmVyZW5jZXMudjFCEFByZWZlcmVuY2VzUHJvdG9QAVpIZ2l0aHViLmNvbS9ob2xvcy1vcy9ob2xvcy9iYWNrZW5kL2dlbi9ob2xvcy9wcmVmZXJlbmNlcy92MTtwcmVmZXJlbmNlc3YxogIDSFBYqgIUSG9sb3MuUHJlZmVyZW5jZXMuVjHKAhRIb2xvc1xQcmVmZXJlbmNlc1xWMeICIEhvbG9zXFByZWZlcmVuY2VzXFYxXEdQQk1ldGFkYXRh6gIWSG9sb3M6OlByZWZlcmVuY2VzOjpWMWIGcHJvdG8z");
 
 /**
  * @generated from message holos.preferences.v1.Preferences
  */
 export type Preferences = Message<"holos.preferences.v1.Preferences"> & {
   /**
+   * Unspecified until chosen during setup. Until then the operating system decides.
+   *
    * @generated from field: holos.preferences.v1.Theme theme = 1;
    */
   theme: Theme;
 
   /**
+   * #RRGGBB, lower case.
+   *
+   * @generated from field: string accent_color = 2;
+   */
+  accentColor: string;
+
+  /**
    * ISO 3166-1 alpha-2, upper case. Empty until chosen during setup.
    *
-   * @generated from field: string country = 2;
+   * @generated from field: string country = 3;
    */
   country: string;
 
   /**
    * IANA name, such as "Europe/London".
    *
-   * @generated from field: string time_zone = 3;
+   * @generated from field: string time_zone = 4;
    */
   timeZone: string;
 
   /**
-   * @generated from field: holos.preferences.v1.DateFormat date_format = 4;
+   * @generated from field: holos.preferences.v1.DateFormat date_format = 5;
    */
   dateFormat: DateFormat;
 
   /**
-   * @generated from field: holos.preferences.v1.TimeFormat time_format = 5;
+   * @generated from field: holos.preferences.v1.TimeFormat time_format = 6;
    */
   timeFormat: TimeFormat;
 
   /**
-   * @generated from field: holos.preferences.v1.WeekStart week_start = 6;
+   * @generated from field: holos.preferences.v1.WeekStart week_start = 7;
    */
   weekStart: WeekStart;
 };
@@ -68,31 +77,38 @@ export type UpdatePreferencesRequest = Message<"holos.preferences.v1.UpdatePrefe
   theme?: Theme | undefined;
 
   /**
+   * #RRGGBB in either case. Stored in lower case.
+   *
+   * @generated from field: optional string accent_color = 2;
+   */
+  accentColor?: string | undefined;
+
+  /**
    * ISO 3166-1 alpha-2, upper case. The server also checks that it exists.
    *
-   * @generated from field: optional string country = 2;
+   * @generated from field: optional string country = 3;
    */
   country?: string | undefined;
 
   /**
    * IANA name. The server also checks that it exists.
    *
-   * @generated from field: optional string time_zone = 3;
+   * @generated from field: optional string time_zone = 4;
    */
   timeZone?: string | undefined;
 
   /**
-   * @generated from field: optional holos.preferences.v1.DateFormat date_format = 4;
+   * @generated from field: optional holos.preferences.v1.DateFormat date_format = 5;
    */
   dateFormat?: DateFormat | undefined;
 
   /**
-   * @generated from field: optional holos.preferences.v1.TimeFormat time_format = 5;
+   * @generated from field: optional holos.preferences.v1.TimeFormat time_format = 6;
    */
   timeFormat?: TimeFormat | undefined;
 
   /**
-   * @generated from field: optional holos.preferences.v1.WeekStart week_start = 6;
+   * @generated from field: optional holos.preferences.v1.WeekStart week_start = 7;
    */
   weekStart?: WeekStart | undefined;
 };

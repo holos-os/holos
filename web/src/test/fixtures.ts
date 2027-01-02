@@ -12,12 +12,11 @@ import { SetupState, type SetupStep } from "@/gen/holos/setup/v1/setup_pb";
 
 type AppState = MessageInitShape<typeof GetAppStateResponseSchema>;
 
-const instanceSettings = { accentColor: "#7c3aed" };
-
 const viewer = {
   user: { id: "1", name: "Ada Lovelace", email: "ada@example.com" },
   preferences: {
     theme: Theme.LIGHT,
+    accentColor: "#7c3aed",
     country: "GB",
     timeZone: "Europe/London",
     dateFormat: DateFormat.DMY_TEXT,
@@ -28,18 +27,18 @@ const viewer = {
     Permission.PREFERENCES_WRITE,
     Permission.DASHBOARD_READ,
     Permission.SETUP_MANAGE,
-    Permission.INSTANCE_SETTINGS_WRITE,
   ],
 };
 
+const nothingChosen = { ...viewer.preferences, theme: Theme.UNSPECIFIED, country: "" };
+
 /** Answers of GetAppState for the situations that the app can start in. */
 export const appStates = {
-  newInstance: { setupState: SetupState.BOOTSTRAP_REQUIRED, instanceSettings },
-  signedOut: { setupState: SetupState.COMPLETE, instanceSettings },
-  admin: { setupState: SetupState.COMPLETE, instanceSettings, viewer },
+  newInstance: { setupState: SetupState.BOOTSTRAP_REQUIRED },
+  signedOut: { setupState: SetupState.COMPLETE },
+  admin: { setupState: SetupState.COMPLETE, viewer },
   user: {
     setupState: SetupState.COMPLETE,
-    instanceSettings,
     viewer: {
       ...viewer,
       permissions: [Permission.PREFERENCES_WRITE, Permission.DASHBOARD_READ],
@@ -47,7 +46,6 @@ export const appStates = {
   },
   settingUp: (setupStep: SetupStep) => ({
     setupState: SetupState.IN_PROGRESS,
-    instanceSettings,
-    viewer: { ...viewer, preferences: { ...viewer.preferences, country: "" }, setupStep },
+    viewer: { ...viewer, preferences: nothingChosen, setupStep },
   }),
 } satisfies Record<string, AppState | ((step: SetupStep) => AppState)>;

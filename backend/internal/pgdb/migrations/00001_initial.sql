@@ -6,9 +6,8 @@
 -- Instance-wide state. The check on id limits the table to a single row.
 CREATE TABLE instance (
     id                 boolean     PRIMARY KEY DEFAULT true CHECK (id),
-    accent_color       text        NOT NULL DEFAULT '#7c3aed' CHECK (accent_color ~ '^#[0-9a-f]{6}$'),
-    setup_step         text        NOT NULL DEFAULT 'instance_settings'
-                                   CHECK (setup_step IN ('instance_settings', 'preferences', 'finish')),
+    setup_step         text        NOT NULL DEFAULT 'appearance'
+                                   CHECK (setup_step IN ('appearance', 'preferences', 'finish')),
     setup_completed_at timestamptz,
     CHECK (setup_completed_at IS NULL OR setup_step = 'finish')
 );
@@ -28,16 +27,17 @@ CREATE TABLE users (
 );
 
 CREATE TABLE user_preferences (
-    user_id     uuid        PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
-    theme       text        NOT NULL CHECK (theme IN ('light', 'dark')),
-    -- NULL until the user chooses one during setup.
-    country     text        CHECK (country ~ '^[A-Z]{2}$'),
-    time_zone   text        NOT NULL,
-    date_format text        NOT NULL
-                            CHECK (date_format IN ('dmy_slash', 'mdy_slash', 'ymd_dash', 'dmy_dot', 'dmy_text')),
-    time_format text        NOT NULL CHECK (time_format IN ('12h', '24h')),
-    week_start  text        NOT NULL CHECK (week_start IN ('monday', 'saturday', 'sunday')),
-    updated_at  timestamptz NOT NULL
+    user_id      uuid        PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    -- The theme and the country are NULL until the user chooses them during setup.
+    theme        text        CHECK (theme IN ('light', 'dark')),
+    accent_color text        NOT NULL CHECK (accent_color ~ '^#[0-9a-f]{6}$'),
+    country      text        CHECK (country ~ '^[A-Z]{2}$'),
+    time_zone    text        NOT NULL,
+    date_format  text        NOT NULL
+                             CHECK (date_format IN ('dmy_slash', 'mdy_slash', 'ymd_dash', 'dmy_dot', 'dmy_text')),
+    time_format  text        NOT NULL CHECK (time_format IN ('12h', '24h')),
+    week_start   text        NOT NULL CHECK (week_start IN ('monday', 'saturday', 'sunday')),
+    updated_at   timestamptz NOT NULL
 );
 
 CREATE TABLE sessions (

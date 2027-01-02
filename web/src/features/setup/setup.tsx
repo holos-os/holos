@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { SetupState, SetupStep } from "@/gen/holos/setup/v1/setup_pb";
 import { useAppState } from "@/lib/app-state";
 
-import { AccentStep } from "./accent-step";
 import { AccountStep } from "./account-step";
+import { AppearanceStep } from "./appearance-step";
 import { FinishStep } from "./finish-step";
 import { PreferencesStep } from "./preferences-step";
 
@@ -24,14 +24,12 @@ export function Setup({ signInError }: { signInError?: string }) {
   const next = () => setRevisited(undefined);
   switch (step) {
     case SetupStep.PREFERENCES:
-      return (
-        <PreferencesStep onDone={next} onBack={() => setRevisited(SetupStep.INSTANCE_SETTINGS)} />
-      );
+      return <PreferencesStep onDone={next} onBack={() => setRevisited(SetupStep.APPEARANCE)} />;
     case SetupStep.FINISH:
       return <FinishStep onBack={() => setRevisited(SetupStep.PREFERENCES)} />;
     default:
       return (
-        <AccentStep
+        <AppearanceStep
           onDone={() =>
             // From here the preferences come next, even if they are done already.
             setRevisited(viewer.setupStep === SetupStep.FINISH ? SetupStep.PREFERENCES : undefined)

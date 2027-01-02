@@ -13,7 +13,6 @@ import (
 
 type Instance struct {
 	ID               bool
-	AccentColor      string
 	SetupStep        string
 	SetupCompletedAt *time.Time
 }
@@ -51,12 +50,13 @@ type User struct {
 }
 
 type UserPreference struct {
-	UserID     uuid.UUID
-	Theme      string
-	Country    *string
-	TimeZone   string
-	DateFormat string
-	TimeFormat string
-	WeekStart  string
-	UpdatedAt  time.Time
+	UserID      uuid.UUID
+	Theme       *string
+	AccentColor string
+	Country     *string
+	TimeZone    string
+	DateFormat  string
+	TimeFormat  string
+	WeekStart   string
+	UpdatedAt   time.Time
 }

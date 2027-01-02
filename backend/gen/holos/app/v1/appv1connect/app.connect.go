@@ -41,8 +41,8 @@ var (
 
 // AppServiceClient is a client for the holos.app.v1.AppService service.
 type AppServiceClient interface {
-	// GetAppState is called once before the first render. Anonymous callers get
-	// everything except viewer.
+	// GetAppState is called once before the first render. Anonymous callers only
+	// learn the setup state.
 	GetAppState(context.Context, *v1.GetAppStateRequest) (*v1.GetAppStateResponse, error)
 }
 
@@ -54,8 +54,8 @@ func NewAppServiceClient(client *connect.Client) AppServiceClient {
 
 // AppServiceHandler is an implementation of the holos.app.v1.AppService service.
 type AppServiceHandler interface {
-	// GetAppState is called once before the first render. Anonymous callers get
-	// everything except viewer.
+	// GetAppState is called once before the first render. Anonymous callers only
+	// learn the setup state.
 	GetAppState(context.Context, *v1.GetAppStateRequest) (*v1.GetAppStateResponse, error)
 }
 

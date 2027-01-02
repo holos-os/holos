@@ -25,10 +25,9 @@ type Authenticator interface {
 
 // permissions maps the values that protos use to the domain's own.
 var permissions = map[authzv1.Permission]authz.Permission{
-	authzv1.Permission_PERMISSION_PREFERENCES_WRITE:       authz.PreferencesWrite,
-	authzv1.Permission_PERMISSION_DASHBOARD_READ:          authz.DashboardRead,
-	authzv1.Permission_PERMISSION_SETUP_MANAGE:            authz.SetupManage,
-	authzv1.Permission_PERMISSION_INSTANCE_SETTINGS_WRITE: authz.InstanceSettingsWrite,
+	authzv1.Permission_PERMISSION_PREFERENCES_WRITE: authz.PreferencesWrite,
+	authzv1.Permission_PERMISSION_DASHBOARD_READ:    authz.DashboardRead,
+	authzv1.Permission_PERMISSION_SETUP_MANAGE:      authz.SetupManage,
 }
 
 // authInterceptor identifies the caller and enforces the rule in the method's

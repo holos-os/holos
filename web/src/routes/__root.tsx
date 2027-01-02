@@ -8,7 +8,7 @@ import { Toaster } from "@/components/ui/toast";
 import { appStateQuery, useAppState } from "@/lib/app-state";
 import { AppearanceProvider } from "@/lib/appearance";
 import { appStateKey } from "@/lib/query-client";
-import { useTheme } from "@/lib/use-set-theme";
+import { useAppearance } from "@/lib/use-appearance";
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -30,12 +30,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 function Root() {
   useRedirects();
   useHeadingFocus();
-  const { instanceSettings, viewer } = useAppState();
-  const theme = useTheme();
-  // Until somebody has chosen their preferences, the server only has defaults.
-  const hasTheme = Boolean(viewer?.preferences?.country);
+  const isSignedIn = Boolean(useAppState().viewer);
+  const appearance = useAppearance();
   return (
-    <AppearanceProvider accent={instanceSettings?.accentColor} theme={hasTheme ? theme : undefined}>
+    <AppearanceProvider {...(isSignedIn && appearance)}>
       <Outlet />
       <Toaster />
     </AppearanceProvider>

@@ -8,10 +8,7 @@ import (
 
 	dashboardv1 "github.com/holos-os/holos/backend/gen/holos/dashboard/v1"
 	"github.com/holos-os/holos/backend/gen/holos/dashboard/v1/dashboardv1connect"
-	instancev1 "github.com/holos-os/holos/backend/gen/holos/instance/v1"
-	"github.com/holos-os/holos/backend/gen/holos/instance/v1/instancev1connect"
 	preferencesv1 "github.com/holos-os/holos/backend/gen/holos/preferences/v1"
-	"github.com/holos-os/holos/backend/gen/holos/preferences/v1/preferencesv1connect"
 	setupv1 "github.com/holos-os/holos/backend/gen/holos/setup/v1"
 )
 
@@ -90,8 +87,8 @@ func TestUsersAreKeptApart(t *testing.T) {
 			VALUES ($1, $2, now(), now())
 			RETURNING id
 		)
-		INSERT INTO user_preferences (user_id, theme, time_zone, date_format, time_format, week_start, updated_at)
-		SELECT id, 'light', 'UTC', 'dmy_slash', '24h', 'monday', now() FROM member`, i.provider.URL, sam.Subject); err != nil {
+		INSERT INTO user_preferences (user_id, theme, accent_color, time_zone, date_format, time_format, week_start, updated_at)
+		SELECT id, 'light', '#7c3aed', 'UTC', 'dmy_slash', '24h', 'monday', now() FROM member`, i.provider.URL, sam.Subject); err != nil {
 		t.Fatal(err)
 	}
 	member := i.newBrowser(t)
@@ -99,19 +96,25 @@ func TestUsersAreKeptApart(t *testing.T) {
 		t.Fatalf("led to %s", got)
 	}
 
+	admin.updatePreferences(t, &preferencesv1.UpdatePreferencesRequest{AccentColor: new("#15803d")})
+	if got := member.appState(t).GetViewer().GetPreferences().GetAccentColor(); got != "#7c3aed" {
+		t.Errorf("the member's accent became %s", got)
+	}
 	before := admin.appState(t).GetViewer().GetPreferences()
 	// At noon UTC on 1 March it is already 2 March in Kiritimati.
-	if _, err := preferencesv1connect.NewPreferencesServiceClient(member.rpc).UpdatePreferences(t.Context(), &preferencesv1.UpdatePreferencesRequest{
-		Theme: new(preferencesv1.Theme_THEME_DARK), Country: new("KI"), TimeZone: new("Pacific/Kiritimati"),
-	}); err != nil {
-		t.Fatal(err)
-	}
+	member.updatePreferences(t, &preferencesv1.UpdatePreferencesRequest{
+		Theme:       new(preferencesv1.Theme_THEME_DARK),
+		AccentColor: new("#be185d"),
+		Country:     new("KI"),
+		TimeZone:    new("Pacific/Kiritimati"),
+	})
 	after := admin.appState(t).GetViewer()
 	if after.GetUser().GetName() != olive.Name || after.GetPreferences().String() != before.String() {
 		t.Errorf("the other user changed: %v", after)
 	}
 	viewer := member.appState(t).GetViewer()
-	if viewer.GetUser().GetName() != sam.Name || viewer.GetPreferences().GetCountry() != "KI" || len(viewer.GetPermissions()) != 2 {
+	if viewer.GetUser().GetName() != sam.Name || viewer.GetPreferences().GetCountry() != "KI" ||
+		viewer.GetPreferences().GetAccentColor() != "#be185d" || len(viewer.GetPermissions()) != 2 {
 		t.Errorf("member: %v", viewer)
 	}
 	for b, want := range map[*browser]string{admin: "2027-03-01", member: "2027-03-02"} {
@@ -121,11 +124,7 @@ func TestUsersAreKeptApart(t *testing.T) {
 		}
 	}
 
-	if _, err := member.completeStep(t, setupv1.SetupStep_SETUP_STEP_INSTANCE_SETTINGS); connect.CodeOf(err) != connect.CodePermissionDenied {
+	if _, err := member.completeStep(t, setupv1.SetupStep_SETUP_STEP_APPEARANCE); connect.CodeOf(err) != connect.CodePermissionDenied {
 		t.Errorf("member works on setup: %v", err)
-	}
-	if _, err := instancev1connect.NewInstanceServiceClient(member.rpc).
-		UpdateInstanceSettings(t.Context(), &instancev1.UpdateInstanceSettingsRequest{AccentColor: new("#000000")}); connect.CodeOf(err) != connect.CodePermissionDenied {
-		t.Errorf("member changes the instance: %v", err)
 	}
 }

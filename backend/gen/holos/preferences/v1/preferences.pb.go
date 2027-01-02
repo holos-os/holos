@@ -239,14 +239,17 @@ func (WeekStart) EnumDescriptor() ([]byte, []int) {
 
 type Preferences struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Theme Theme                  `protobuf:"varint,1,opt,name=theme,proto3,enum=holos.preferences.v1.Theme" json:"theme,omitempty"`
+	// Unspecified until chosen during setup. Until then the operating system decides.
+	Theme Theme `protobuf:"varint,1,opt,name=theme,proto3,enum=holos.preferences.v1.Theme" json:"theme,omitempty"`
+	// #RRGGBB, lower case.
+	AccentColor string `protobuf:"bytes,2,opt,name=accent_color,json=accentColor,proto3" json:"accent_color,omitempty"`
 	// ISO 3166-1 alpha-2, upper case. Empty until chosen during setup.
-	Country string `protobuf:"bytes,2,opt,name=country,proto3" json:"country,omitempty"`
+	Country string `protobuf:"bytes,3,opt,name=country,proto3" json:"country,omitempty"`
 	// IANA name, such as "Europe/London".
-	TimeZone      string     `protobuf:"bytes,3,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
-	DateFormat    DateFormat `protobuf:"varint,4,opt,name=date_format,json=dateFormat,proto3,enum=holos.preferences.v1.DateFormat" json:"date_format,omitempty"`
-	TimeFormat    TimeFormat `protobuf:"varint,5,opt,name=time_format,json=timeFormat,proto3,enum=holos.preferences.v1.TimeFormat" json:"time_format,omitempty"`
-	WeekStart     WeekStart  `protobuf:"varint,6,opt,name=week_start,json=weekStart,proto3,enum=holos.preferences.v1.WeekStart" json:"week_start,omitempty"`
+	TimeZone      string     `protobuf:"bytes,4,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
+	DateFormat    DateFormat `protobuf:"varint,5,opt,name=date_format,json=dateFormat,proto3,enum=holos.preferences.v1.DateFormat" json:"date_format,omitempty"`
+	TimeFormat    TimeFormat `protobuf:"varint,6,opt,name=time_format,json=timeFormat,proto3,enum=holos.preferences.v1.TimeFormat" json:"time_format,omitempty"`
+	WeekStart     WeekStart  `protobuf:"varint,7,opt,name=week_start,json=weekStart,proto3,enum=holos.preferences.v1.WeekStart" json:"week_start,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -288,6 +291,13 @@ func (x *Preferences) GetTheme() Theme {
 	return Theme_THEME_UNSPECIFIED
 }
 
+func (x *Preferences) GetAccentColor() string {
+	if x != nil {
+		return x.AccentColor
+	}
+	return ""
+}
+
 func (x *Preferences) GetCountry() string {
 	if x != nil {
 		return x.Country
@@ -326,13 +336,15 @@ func (x *Preferences) GetWeekStart() WeekStart {
 type UpdatePreferencesRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Theme *Theme                 `protobuf:"varint,1,opt,name=theme,proto3,enum=holos.preferences.v1.Theme,oneof" json:"theme,omitempty"`
+	// #RRGGBB in either case. Stored in lower case.
+	AccentColor *string `protobuf:"bytes,2,opt,name=accent_color,json=accentColor,proto3,oneof" json:"accent_color,omitempty"`
 	// ISO 3166-1 alpha-2, upper case. The server also checks that it exists.
-	Country *string `protobuf:"bytes,2,opt,name=country,proto3,oneof" json:"country,omitempty"`
+	Country *string `protobuf:"bytes,3,opt,name=country,proto3,oneof" json:"country,omitempty"`
 	// IANA name. The server also checks that it exists.
-	TimeZone      *string     `protobuf:"bytes,3,opt,name=time_zone,json=timeZone,proto3,oneof" json:"time_zone,omitempty"`
-	DateFormat    *DateFormat `protobuf:"varint,4,opt,name=date_format,json=dateFormat,proto3,enum=holos.preferences.v1.DateFormat,oneof" json:"date_format,omitempty"`
-	TimeFormat    *TimeFormat `protobuf:"varint,5,opt,name=time_format,json=timeFormat,proto3,enum=holos.preferences.v1.TimeFormat,oneof" json:"time_format,omitempty"`
-	WeekStart     *WeekStart  `protobuf:"varint,6,opt,name=week_start,json=weekStart,proto3,enum=holos.preferences.v1.WeekStart,oneof" json:"week_start,omitempty"`
+	TimeZone      *string     `protobuf:"bytes,4,opt,name=time_zone,json=timeZone,proto3,oneof" json:"time_zone,omitempty"`
+	DateFormat    *DateFormat `protobuf:"varint,5,opt,name=date_format,json=dateFormat,proto3,enum=holos.preferences.v1.DateFormat,oneof" json:"date_format,omitempty"`
+	TimeFormat    *TimeFormat `protobuf:"varint,6,opt,name=time_format,json=timeFormat,proto3,enum=holos.preferences.v1.TimeFormat,oneof" json:"time_format,omitempty"`
+	WeekStart     *WeekStart  `protobuf:"varint,7,opt,name=week_start,json=weekStart,proto3,enum=holos.preferences.v1.WeekStart,oneof" json:"week_start,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -372,6 +384,13 @@ func (x *UpdatePreferencesRequest) GetTheme() Theme {
 		return *x.Theme
 	}
 	return Theme_THEME_UNSPECIFIED
+}
+
+func (x *UpdatePreferencesRequest) GetAccentColor() string {
+	if x != nil && x.AccentColor != nil {
+		return *x.AccentColor
+	}
+	return ""
 }
 
 func (x *UpdatePreferencesRequest) GetCountry() string {
@@ -457,33 +476,36 @@ var File_holos_preferences_v1_preferences_proto protoreflect.FileDescriptor
 
 const file_holos_preferences_v1_preferences_proto_rawDesc = "" +
 	"\n" +
-	"&holos/preferences/v1/preferences.proto\x12\x14holos.preferences.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1aholos/authz/v1/authz.proto\"\xbd\x02\n" +
+	"&holos/preferences/v1/preferences.proto\x12\x14holos.preferences.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1aholos/authz/v1/authz.proto\"\xe0\x02\n" +
 	"\vPreferences\x121\n" +
-	"\x05theme\x18\x01 \x01(\x0e2\x1b.holos.preferences.v1.ThemeR\x05theme\x12\x18\n" +
-	"\acountry\x18\x02 \x01(\tR\acountry\x12\x1b\n" +
-	"\ttime_zone\x18\x03 \x01(\tR\btimeZone\x12A\n" +
-	"\vdate_format\x18\x04 \x01(\x0e2 .holos.preferences.v1.DateFormatR\n" +
+	"\x05theme\x18\x01 \x01(\x0e2\x1b.holos.preferences.v1.ThemeR\x05theme\x12!\n" +
+	"\faccent_color\x18\x02 \x01(\tR\vaccentColor\x12\x18\n" +
+	"\acountry\x18\x03 \x01(\tR\acountry\x12\x1b\n" +
+	"\ttime_zone\x18\x04 \x01(\tR\btimeZone\x12A\n" +
+	"\vdate_format\x18\x05 \x01(\x0e2 .holos.preferences.v1.DateFormatR\n" +
 	"dateFormat\x12A\n" +
-	"\vtime_format\x18\x05 \x01(\x0e2 .holos.preferences.v1.TimeFormatR\n" +
+	"\vtime_format\x18\x06 \x01(\x0e2 .holos.preferences.v1.TimeFormatR\n" +
 	"timeFormat\x12>\n" +
 	"\n" +
-	"week_start\x18\x06 \x01(\x0e2\x1f.holos.preferences.v1.WeekStartR\tweekStart\"\x89\x04\n" +
+	"week_start\x18\a \x01(\x0e2\x1f.holos.preferences.v1.WeekStartR\tweekStart\"\xdc\x04\n" +
 	"\x18UpdatePreferencesRequest\x12B\n" +
 	"\x05theme\x18\x01 \x01(\x0e2\x1b.holos.preferences.v1.ThemeB\n" +
-	"\xbaH\a\x82\x01\x04\x10\x01 \x00H\x00R\x05theme\x88\x01\x01\x120\n" +
-	"\acountry\x18\x02 \x01(\tB\x11\xbaH\x0er\f2\n" +
-	"^[A-Z]{2}$H\x01R\acountry\x88\x01\x01\x12+\n" +
-	"\ttime_zone\x18\x03 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@H\x02R\btimeZone\x88\x01\x01\x12R\n" +
-	"\vdate_format\x18\x04 \x01(\x0e2 .holos.preferences.v1.DateFormatB\n" +
-	"\xbaH\a\x82\x01\x04\x10\x01 \x00H\x03R\n" +
-	"dateFormat\x88\x01\x01\x12R\n" +
-	"\vtime_format\x18\x05 \x01(\x0e2 .holos.preferences.v1.TimeFormatB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00H\x00R\x05theme\x88\x01\x01\x12@\n" +
+	"\faccent_color\x18\x02 \x01(\tB\x18\xbaH\x15r\x132\x11^#[0-9A-Fa-f]{6}$H\x01R\vaccentColor\x88\x01\x01\x120\n" +
+	"\acountry\x18\x03 \x01(\tB\x11\xbaH\x0er\f2\n" +
+	"^[A-Z]{2}$H\x02R\acountry\x88\x01\x01\x12+\n" +
+	"\ttime_zone\x18\x04 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@H\x03R\btimeZone\x88\x01\x01\x12R\n" +
+	"\vdate_format\x18\x05 \x01(\x0e2 .holos.preferences.v1.DateFormatB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00H\x04R\n" +
+	"dateFormat\x88\x01\x01\x12R\n" +
+	"\vtime_format\x18\x06 \x01(\x0e2 .holos.preferences.v1.TimeFormatB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00H\x05R\n" +
 	"timeFormat\x88\x01\x01\x12O\n" +
 	"\n" +
-	"week_start\x18\x06 \x01(\x0e2\x1f.holos.preferences.v1.WeekStartB\n" +
-	"\xbaH\a\x82\x01\x04\x10\x01 \x00H\x05R\tweekStart\x88\x01\x01B\b\n" +
-	"\x06_themeB\n" +
+	"week_start\x18\a \x01(\x0e2\x1f.holos.preferences.v1.WeekStartB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00H\x06R\tweekStart\x88\x01\x01B\b\n" +
+	"\x06_themeB\x0f\n" +
+	"\r_accent_colorB\n" +
 	"\n" +
 	"\b_countryB\f\n" +
 	"\n" +

@@ -1,6 +1,5 @@
 import { useMutation } from "@connectrpc/connect-query";
 import { useMutation as useTask } from "@tanstack/react-query";
-import { Moon, Sun } from "lucide-react";
 import { useState } from "react";
 
 import { Combobox } from "@/components/ui/combobox";
@@ -18,13 +17,11 @@ import {
   DateFormat,
   type Preferences,
   PreferencesService,
-  Theme,
   TimeFormat,
   WeekStart,
 } from "@/gen/holos/preferences/v1/preferences_pb";
 import { SetupStep } from "@/gen/holos/setup/v1/setup_pb";
 import { usePreferences, useUpdatePreferences } from "@/lib/app-state";
-import { useAppearancePreview } from "@/lib/appearance";
 import { browserDefaults } from "@/lib/browser-defaults";
 import { formatDate } from "@/lib/datetime";
 import { countryOptions, timeZoneOptions } from "@/lib/regions";
@@ -34,7 +31,7 @@ import { useCompleteStep } from "./use-complete-step";
 
 type Values = Pick<
   Preferences,
-  "theme" | "country" | "timeZone" | "dateFormat" | "timeFormat" | "weekStart"
+  "country" | "timeZone" | "dateFormat" | "timeFormat" | "weekStart"
 >;
 
 // A day above 12 shows which number is the day.
@@ -57,25 +54,6 @@ const timeFormats = [
   { value: TimeFormat.TIME_FORMAT_12_HOUR, label: "2:30 pm" },
 ];
 
-const themes = [
-  {
-    value: Theme.LIGHT,
-    label: (
-      <>
-        <Sun aria-hidden /> Light
-      </>
-    ),
-  },
-  {
-    value: Theme.DARK,
-    label: (
-      <>
-        <Moon aria-hidden /> Dark
-      </>
-    ),
-  },
-];
-
 export function PreferencesStep({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
   const saved = usePreferences();
   const showPreferences = useUpdatePreferences();
@@ -84,7 +62,6 @@ export function PreferencesStep({ onDone, onBack }: { onDone: () => void; onBack
   const [values, setValues] = useState<Values>(() => initialValues(saved));
   const [isSubmitted, setSubmitted] = useState(false);
   const set = (change: Partial<Values>) => setValues((current) => ({ ...current, ...change }));
-  useAppearancePreview({ theme: values.theme });
 
   const [countries] = useState(countryOptions);
   const [timeZones] = useState(() => timeZoneOptions(new Date(), values.timeZone));
@@ -168,19 +145,15 @@ export function PreferencesStep({ onDone, onBack }: { onDone: () => void; onBack
           onValueChange={(timeFormat) => set({ timeFormat })}
         />
       </Fieldset>
-      <Fieldset>
-        <FieldsetLegend>Theme</FieldsetLegend>
-        <Segmented items={themes} value={values.theme} onValueChange={(theme) => set({ theme })} />
-      </Fieldset>
     </StepLayout>
   );
 }
 
 /** What was saved before, or the browser's suggestions the first time. */
 function initialValues(saved: Preferences): Values {
-  const { theme, country, timeZone, dateFormat, timeFormat } = saved;
+  const { country, timeZone, dateFormat, timeFormat } = saved;
   const weekStart = saved.weekStart || WeekStart.MONDAY;
   // The country is empty until this step has been saved.
   if (!country) return { ...browserDefaults(), weekStart };
-  return { theme, country, timeZone, dateFormat, timeFormat, weekStart };
+  return { country, timeZone, dateFormat, timeFormat, weekStart };
 }

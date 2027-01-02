@@ -35,8 +35,6 @@ const (
 	Permission_PERMISSION_DASHBOARD_READ Permission = 2
 	// Work through the initial setup of the instance.
 	Permission_PERMISSION_SETUP_MANAGE Permission = 3
-	// Change instance-wide settings.
-	Permission_PERMISSION_INSTANCE_SETTINGS_WRITE Permission = 4
 )
 
 // Enum value maps for Permission.
@@ -46,14 +44,12 @@ var (
 		1: "PERMISSION_PREFERENCES_WRITE",
 		2: "PERMISSION_DASHBOARD_READ",
 		3: "PERMISSION_SETUP_MANAGE",
-		4: "PERMISSION_INSTANCE_SETTINGS_WRITE",
 	}
 	Permission_value = map[string]int32{
-		"PERMISSION_UNSPECIFIED":             0,
-		"PERMISSION_PREFERENCES_WRITE":       1,
-		"PERMISSION_DASHBOARD_READ":          2,
-		"PERMISSION_SETUP_MANAGE":            3,
-		"PERMISSION_INSTANCE_SETTINGS_WRITE": 4,
+		"PERMISSION_UNSPECIFIED":       0,
+		"PERMISSION_PREFERENCES_WRITE": 1,
+		"PERMISSION_DASHBOARD_READ":    2,
+		"PERMISSION_SETUP_MANAGE":      3,
 	}
 )
 
@@ -200,14 +196,13 @@ const file_holos_authz_v1_authz_proto_rawDesc = "" +
 	"permission\x18\x02 \x01(\x0e2\x1a.holos.authz.v1.PermissionB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00H\x00R\n" +
 	"permissionB\r\n" +
-	"\x04rule\x12\x05\xbaH\x02\b\x01*\xae\x01\n" +
+	"\x04rule\x12\x05\xbaH\x02\b\x01*\x86\x01\n" +
 	"\n" +
 	"Permission\x12\x1a\n" +
 	"\x16PERMISSION_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cPERMISSION_PREFERENCES_WRITE\x10\x01\x12\x1d\n" +
 	"\x19PERMISSION_DASHBOARD_READ\x10\x02\x12\x1b\n" +
-	"\x17PERMISSION_SETUP_MANAGE\x10\x03\x12&\n" +
-	"\"PERMISSION_INSTANCE_SETTINGS_WRITE\x10\x04:P\n" +
+	"\x17PERMISSION_SETUP_MANAGE\x10\x03:P\n" +
 	"\x04rule\x12\x1e.google.protobuf.MethodOptions\x18\xb4\x87\x03 \x01(\v2\x1a.holos.authz.v1.MethodRuleR\x04ruleB\xb8\x01\n" +
 	"\x12com.holos.authz.v1B\n" +
 	"AuthzProtoP\x01Z<github.com/holos-os/holos/backend/gen/holos/authz/v1;authzv1\xa2\x02\x03HAX\xaa\x02\x0eHolos.Authz.V1\xca\x02\x0eHolos\\Authz\\V1\xe2\x02\x1aHolos\\Authz\\V1\\GPBMetadata\xea\x02\x10Holos::Authz::V1b\x06proto3"

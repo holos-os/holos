@@ -7,9 +7,8 @@
 package appv1
 
 import (
-	v13 "github.com/holos-os/holos/backend/gen/holos/authz/v1"
-	v11 "github.com/holos-os/holos/backend/gen/holos/instance/v1"
-	v12 "github.com/holos-os/holos/backend/gen/holos/preferences/v1"
+	v12 "github.com/holos-os/holos/backend/gen/holos/authz/v1"
+	v11 "github.com/holos-os/holos/backend/gen/holos/preferences/v1"
 	v1 "github.com/holos-os/holos/backend/gen/holos/setup/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -62,11 +61,10 @@ func (*GetAppStateRequest) Descriptor() ([]byte, []int) {
 }
 
 type GetAppStateResponse struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	SetupState       v1.SetupState          `protobuf:"varint,1,opt,name=setup_state,json=setupState,proto3,enum=holos.setup.v1.SetupState" json:"setup_state,omitempty"`
-	InstanceSettings *v11.InstanceSettings  `protobuf:"bytes,2,opt,name=instance_settings,json=instanceSettings,proto3" json:"instance_settings,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	SetupState v1.SetupState          `protobuf:"varint,1,opt,name=setup_state,json=setupState,proto3,enum=holos.setup.v1.SetupState" json:"setup_state,omitempty"`
 	// Set only when the caller is signed in.
-	Viewer        *Viewer `protobuf:"bytes,3,opt,name=viewer,proto3" json:"viewer,omitempty"`
+	Viewer        *Viewer `protobuf:"bytes,2,opt,name=viewer,proto3" json:"viewer,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -108,13 +106,6 @@ func (x *GetAppStateResponse) GetSetupState() v1.SetupState {
 	return v1.SetupState(0)
 }
 
-func (x *GetAppStateResponse) GetInstanceSettings() *v11.InstanceSettings {
-	if x != nil {
-		return x.InstanceSettings
-	}
-	return nil
-}
-
 func (x *GetAppStateResponse) GetViewer() *Viewer {
 	if x != nil {
 		return x.Viewer
@@ -126,8 +117,8 @@ func (x *GetAppStateResponse) GetViewer() *Viewer {
 type Viewer struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	User        *User                  `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
-	Preferences *v12.Preferences       `protobuf:"bytes,2,opt,name=preferences,proto3" json:"preferences,omitempty"`
-	Permissions []v13.Permission       `protobuf:"varint,3,rep,packed,name=permissions,proto3,enum=holos.authz.v1.Permission" json:"permissions,omitempty"`
+	Preferences *v11.Preferences       `protobuf:"bytes,2,opt,name=preferences,proto3" json:"preferences,omitempty"`
+	Permissions []v12.Permission       `protobuf:"varint,3,rep,packed,name=permissions,proto3,enum=holos.authz.v1.Permission" json:"permissions,omitempty"`
 	// The step to resume at. Unspecified unless setup is in progress.
 	SetupStep     v1.SetupStep `protobuf:"varint,4,opt,name=setup_step,json=setupStep,proto3,enum=holos.setup.v1.SetupStep" json:"setup_step,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -171,14 +162,14 @@ func (x *Viewer) GetUser() *User {
 	return nil
 }
 
-func (x *Viewer) GetPreferences() *v12.Preferences {
+func (x *Viewer) GetPreferences() *v11.Preferences {
 	if x != nil {
 		return x.Preferences
 	}
 	return nil
 }
 
-func (x *Viewer) GetPermissions() []v13.Permission {
+func (x *Viewer) GetPermissions() []v12.Permission {
 	if x != nil {
 		return x.Permissions
 	}
@@ -259,13 +250,12 @@ var File_holos_app_v1_app_proto protoreflect.FileDescriptor
 
 const file_holos_app_v1_app_proto_rawDesc = "" +
 	"\n" +
-	"\x16holos/app/v1/app.proto\x12\fholos.app.v1\x1a\x1aholos/authz/v1/authz.proto\x1a holos/instance/v1/instance.proto\x1a&holos/preferences/v1/preferences.proto\x1a\x1aholos/setup/v1/setup.proto\"\x14\n" +
-	"\x12GetAppStateRequest\"\xd2\x01\n" +
+	"\x16holos/app/v1/app.proto\x12\fholos.app.v1\x1a\x1aholos/authz/v1/authz.proto\x1a&holos/preferences/v1/preferences.proto\x1a\x1aholos/setup/v1/setup.proto\"\x14\n" +
+	"\x12GetAppStateRequest\"\x80\x01\n" +
 	"\x13GetAppStateResponse\x12;\n" +
 	"\vsetup_state\x18\x01 \x01(\x0e2\x1a.holos.setup.v1.SetupStateR\n" +
-	"setupState\x12P\n" +
-	"\x11instance_settings\x18\x02 \x01(\v2#.holos.instance.v1.InstanceSettingsR\x10instanceSettings\x12,\n" +
-	"\x06viewer\x18\x03 \x01(\v2\x14.holos.app.v1.ViewerR\x06viewer\"\xed\x01\n" +
+	"setupState\x12,\n" +
+	"\x06viewer\x18\x02 \x01(\v2\x14.holos.app.v1.ViewerR\x06viewer\"\xed\x01\n" +
 	"\x06Viewer\x12&\n" +
 	"\x04user\x18\x01 \x01(\v2\x12.holos.app.v1.UserR\x04user\x12C\n" +
 	"\vpreferences\x18\x02 \x01(\v2!.holos.preferences.v1.PreferencesR\vpreferences\x12<\n" +
@@ -295,31 +285,29 @@ func file_holos_app_v1_app_proto_rawDescGZIP() []byte {
 
 var file_holos_app_v1_app_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_holos_app_v1_app_proto_goTypes = []any{
-	(*GetAppStateRequest)(nil),   // 0: holos.app.v1.GetAppStateRequest
-	(*GetAppStateResponse)(nil),  // 1: holos.app.v1.GetAppStateResponse
-	(*Viewer)(nil),               // 2: holos.app.v1.Viewer
-	(*User)(nil),                 // 3: holos.app.v1.User
-	(v1.SetupState)(0),           // 4: holos.setup.v1.SetupState
-	(*v11.InstanceSettings)(nil), // 5: holos.instance.v1.InstanceSettings
-	(*v12.Preferences)(nil),      // 6: holos.preferences.v1.Preferences
-	(v13.Permission)(0),          // 7: holos.authz.v1.Permission
-	(v1.SetupStep)(0),            // 8: holos.setup.v1.SetupStep
+	(*GetAppStateRequest)(nil),  // 0: holos.app.v1.GetAppStateRequest
+	(*GetAppStateResponse)(nil), // 1: holos.app.v1.GetAppStateResponse
+	(*Viewer)(nil),              // 2: holos.app.v1.Viewer
+	(*User)(nil),                // 3: holos.app.v1.User
+	(v1.SetupState)(0),          // 4: holos.setup.v1.SetupState
+	(*v11.Preferences)(nil),     // 5: holos.preferences.v1.Preferences
+	(v12.Permission)(0),         // 6: holos.authz.v1.Permission
+	(v1.SetupStep)(0),           // 7: holos.setup.v1.SetupStep
 }
 var file_holos_app_v1_app_proto_depIdxs = []int32{
 	4, // 0: holos.app.v1.GetAppStateResponse.setup_state:type_name -> holos.setup.v1.SetupState
-	5, // 1: holos.app.v1.GetAppStateResponse.instance_settings:type_name -> holos.instance.v1.InstanceSettings
-	2, // 2: holos.app.v1.GetAppStateResponse.viewer:type_name -> holos.app.v1.Viewer
-	3, // 3: holos.app.v1.Viewer.user:type_name -> holos.app.v1.User
-	6, // 4: holos.app.v1.Viewer.preferences:type_name -> holos.preferences.v1.Preferences
-	7, // 5: holos.app.v1.Viewer.permissions:type_name -> holos.authz.v1.Permission
-	8, // 6: holos.app.v1.Viewer.setup_step:type_name -> holos.setup.v1.SetupStep
-	0, // 7: holos.app.v1.AppService.GetAppState:input_type -> holos.app.v1.GetAppStateRequest
-	1, // 8: holos.app.v1.AppService.GetAppState:output_type -> holos.app.v1.GetAppStateResponse
-	8, // [8:9] is the sub-list for method output_type
-	7, // [7:8] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	2, // 1: holos.app.v1.GetAppStateResponse.viewer:type_name -> holos.app.v1.Viewer
+	3, // 2: holos.app.v1.Viewer.user:type_name -> holos.app.v1.User
+	5, // 3: holos.app.v1.Viewer.preferences:type_name -> holos.preferences.v1.Preferences
+	6, // 4: holos.app.v1.Viewer.permissions:type_name -> holos.authz.v1.Permission
+	7, // 5: holos.app.v1.Viewer.setup_step:type_name -> holos.setup.v1.SetupStep
+	0, // 6: holos.app.v1.AppService.GetAppState:input_type -> holos.app.v1.GetAppStateRequest
+	1, // 7: holos.app.v1.AppService.GetAppState:output_type -> holos.app.v1.GetAppStateResponse
+	7, // [7:8] is the sub-list for method output_type
+	6, // [6:7] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_holos_app_v1_app_proto_init() }

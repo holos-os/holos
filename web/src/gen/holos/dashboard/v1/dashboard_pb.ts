@@ -76,7 +76,7 @@ export type Event = Message<"holos.dashboard.v1.Event"> & {
   title: string;
 
   /**
-   * #RRGGBB, lower case. Empty means the instance's accent colour.
+   * #RRGGBB, lower case. Empty means the user's accent colour.
    *
    * @generated from field: string color = 4;
    */

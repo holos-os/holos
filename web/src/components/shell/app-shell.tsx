@@ -2,8 +2,7 @@ import { type ReactNode, useRef } from "react";
 
 import { ConnectionBanner } from "@/components/shell/connection-banner";
 import { Navigation } from "@/components/shell/navigation";
-import { Permission } from "@/gen/holos/authz/v1/authz_pb";
-import { can, useAppState } from "@/lib/app-state";
+import { isAdmin, useAppState } from "@/lib/app-state";
 
 /** The navigation and the space for a page. */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -24,7 +23,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <Navigation viewer={state.viewer} isAdmin={can(state, Permission.INSTANCE_SETTINGS_WRITE)} />
+      <Navigation viewer={state.viewer} isAdmin={isAdmin(state)} />
       <main
         id="main"
         ref={main}

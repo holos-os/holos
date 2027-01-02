@@ -80,9 +80,12 @@ export function deriveTint(hex: string): { hue: number; strength: number } {
   return { hue: Math.round(h), strength: Math.round(Math.min(c / 0.1, 1) * 100) / 100 };
 }
 
-/** A CSS value for any stored colour, such as an event's, that is visible in both themes. */
-export function visibleColor(hex: string): string {
-  return `light-dark(${deriveAccent(hex, "light").primary}, ${deriveAccent(hex, "dark").primary})`;
+/**
+ * A CSS value for any stored colour, such as an event's, that is visible in both
+ * themes, or for another of its shades.
+ */
+export function visibleColor(hex: string, shade: keyof Accent = "primary"): string {
+  return `light-dark(${deriveAccent(hex, "light")[shade]}, ${deriveAccent(hex, "dark")[shade]})`;
 }
 
 /** Accepts what people type or paste: with or without #, three digits or six. */

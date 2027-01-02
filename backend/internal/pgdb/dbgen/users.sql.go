@@ -13,26 +13,24 @@ import (
 )
 
 const createPreferences = `-- name: CreatePreferences :exec
-INSERT INTO user_preferences (user_id, theme, country, time_zone, date_format, time_format, week_start, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO user_preferences (user_id, accent_color, time_zone, date_format, time_format, week_start, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type CreatePreferencesParams struct {
-	UserID     uuid.UUID
-	Theme      string
-	Country    *string
-	TimeZone   string
-	DateFormat string
-	TimeFormat string
-	WeekStart  string
-	Now        time.Time
+	UserID      uuid.UUID
+	AccentColor string
+	TimeZone    string
+	DateFormat  string
+	TimeFormat  string
+	WeekStart   string
+	Now         time.Time
 }
 
 func (q *Queries) CreatePreferences(ctx context.Context, arg CreatePreferencesParams) error {
 	_, err := q.db.Exec(ctx, createPreferences,
 		arg.UserID,
-		arg.Theme,
-		arg.Country,
+		arg.AccentColor,
 		arg.TimeZone,
 		arg.DateFormat,
 		arg.TimeFormat,
@@ -72,7 +70,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (uuid.UU
 }
 
 const getPreferences = `-- name: GetPreferences :one
-SELECT user_id, theme, country, time_zone, date_format, time_format, week_start, updated_at FROM user_preferences WHERE user_id = $1
+SELECT user_id, theme, accent_color, country, time_zone, date_format, time_format, week_start, updated_at FROM user_preferences WHERE user_id = $1
 `
 
 func (q *Queries) GetPreferences(ctx context.Context, userID uuid.UUID) (UserPreference, error) {
@@ -81,6 +79,7 @@ func (q *Queries) GetPreferences(ctx context.Context, userID uuid.UUID) (UserPre
 	err := row.Scan(
 		&i.UserID,
 		&i.Theme,
+		&i.AccentColor,
 		&i.Country,
 		&i.TimeZone,
 		&i.DateFormat,
@@ -147,32 +146,35 @@ func (q *Queries) RefreshUserByIdentity(ctx context.Context, arg RefreshUserById
 
 const updatePreferences = `-- name: UpdatePreferences :one
 UPDATE user_preferences
-SET theme       = coalesce($1, theme),
-    country     = coalesce($2, country),
-    time_zone   = coalesce($3, time_zone),
-    date_format = coalesce($4, date_format),
-    time_format = coalesce($5, time_format),
-    week_start  = coalesce($6, week_start),
-    updated_at  = $7
-WHERE user_id = $8
-RETURNING user_id, theme, country, time_zone, date_format, time_format, week_start, updated_at
+SET theme        = coalesce($1, theme),
+    accent_color = coalesce($2, accent_color),
+    country      = coalesce($3, country),
+    time_zone    = coalesce($4, time_zone),
+    date_format  = coalesce($5, date_format),
+    time_format  = coalesce($6, time_format),
+    week_start   = coalesce($7, week_start),
+    updated_at   = $8
+WHERE user_id = $9
+RETURNING user_id, theme, accent_color, country, time_zone, date_format, time_format, week_start, updated_at
 `
 
 type UpdatePreferencesParams struct {
-	Theme      *string
-	Country    *string
-	TimeZone   *string
-	DateFormat *string
-	TimeFormat *string
-	WeekStart  *string
-	Now        time.Time
-	UserID     uuid.UUID
+	Theme       *string
+	AccentColor *string
+	Country     *string
+	TimeZone    *string
+	DateFormat  *string
+	TimeFormat  *string
+	WeekStart   *string
+	Now         time.Time
+	UserID      uuid.UUID
 }
 
 // Leaves every column whose argument is NULL as it is.
 func (q *Queries) UpdatePreferences(ctx context.Context, arg UpdatePreferencesParams) (UserPreference, error) {
 	row := q.db.QueryRow(ctx, updatePreferences,
 		arg.Theme,
+		arg.AccentColor,
 		arg.Country,
 		arg.TimeZone,
 		arg.DateFormat,
@@ -185,6 +187,7 @@ func (q *Queries) UpdatePreferences(ctx context.Context, arg UpdatePreferencesPa
 	err := row.Scan(
 		&i.UserID,
 		&i.Theme,
+		&i.AccentColor,
 		&i.Country,
 		&i.TimeZone,
 		&i.DateFormat,

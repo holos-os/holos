@@ -10,7 +10,6 @@ import (
 	"github.com/holos-os/holos/backend/gen/holos/app/v1/appv1connect"
 	"github.com/holos-os/holos/backend/gen/holos/auth/v1/authv1connect"
 	"github.com/holos-os/holos/backend/gen/holos/dashboard/v1/dashboardv1connect"
-	"github.com/holos-os/holos/backend/gen/holos/instance/v1/instancev1connect"
 	"github.com/holos-os/holos/backend/gen/holos/preferences/v1/preferencesv1connect"
 	"github.com/holos-os/holos/backend/gen/holos/setup/v1/setupv1connect"
 )
@@ -25,7 +24,6 @@ func NewServer(
 	auth *AuthHandler,
 	setup *SetupHandler,
 	preferences *PreferencesHandler,
-	instance *InstanceHandler,
 	dashboard *DashboardHandler,
 ) *connect.Server {
 	server := connect.NewServer(
@@ -38,7 +36,6 @@ func NewServer(
 	authv1connect.RegisterAuthServiceHandler(server, auth)
 	setupv1connect.RegisterSetupServiceHandler(server, setup)
 	preferencesv1connect.RegisterPreferencesServiceHandler(server, preferences)
-	instancev1connect.RegisterInstanceServiceHandler(server, instance)
 	dashboardv1connect.RegisterDashboardServiceHandler(server, dashboard)
 	return server
 }

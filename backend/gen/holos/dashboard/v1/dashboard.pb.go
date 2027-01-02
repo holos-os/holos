@@ -169,7 +169,7 @@ type Event struct {
 	Id    string    `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Kind  EventKind `protobuf:"varint,2,opt,name=kind,proto3,enum=holos.dashboard.v1.EventKind" json:"kind,omitempty"`
 	Title string    `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	// #RRGGBB, lower case. Empty means the instance's accent colour.
+	// #RRGGBB, lower case. Empty means the user's accent colour.
 	Color string `protobuf:"bytes,4,opt,name=color,proto3" json:"color,omitempty"`
 	// Empty if there is none.
 	Location string `protobuf:"bytes,5,opt,name=location,proto3" json:"location,omitempty"`

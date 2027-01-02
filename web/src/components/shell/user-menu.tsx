@@ -17,7 +17,7 @@ import {
 import type { User, Viewer } from "@/gen/holos/app/v1/app_pb";
 import { Theme } from "@/gen/holos/preferences/v1/preferences_pb";
 import { modules } from "@/lib/modules";
-import { useSetTheme } from "@/lib/use-set-theme";
+import { useSetTheme } from "@/lib/use-appearance";
 import { useSignOut } from "@/lib/use-sign-out";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";

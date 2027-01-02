@@ -15,8 +15,6 @@ enum Permission {
   PERMISSION_DASHBOARD_READ = 2;
   // Work through the initial setup of the instance.
   PERMISSION_SETUP_MANAGE = 3;
-  // Change instance-wide settings.
-  PERMISSION_INSTANCE_SETTINGS_WRITE = 4;
 }
 
 // MethodRule states who may call an RPC.

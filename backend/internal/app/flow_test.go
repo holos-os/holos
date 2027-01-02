@@ -12,8 +12,6 @@ import (
 
 	authv1 "github.com/holos-os/holos/backend/gen/holos/auth/v1"
 	"github.com/holos-os/holos/backend/gen/holos/auth/v1/authv1connect"
-	instancev1 "github.com/holos-os/holos/backend/gen/holos/instance/v1"
-	"github.com/holos-os/holos/backend/gen/holos/instance/v1/instancev1connect"
 	preferencesv1 "github.com/holos-os/holos/backend/gen/holos/preferences/v1"
 	"github.com/holos-os/holos/backend/gen/holos/preferences/v1/preferencesv1connect"
 	setupv1 "github.com/holos-os/holos/backend/gen/holos/setup/v1"
@@ -25,6 +23,15 @@ import (
 func (b *browser) completeStep(t *testing.T, step setupv1.SetupStep) (*setupv1.CompleteSetupStepResponse, error) {
 	t.Helper()
 	return setupv1connect.NewSetupServiceClient(b.rpc).CompleteSetupStep(t.Context(), &setupv1.CompleteSetupStepRequest{Step: step})
+}
+
+func (b *browser) updatePreferences(t *testing.T, changes *preferencesv1.UpdatePreferencesRequest) *preferencesv1.Preferences {
+	t.Helper()
+	res, err := preferencesv1connect.NewPreferencesServiceClient(b.rpc).UpdatePreferences(t.Context(), changes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.GetPreferences()
 }
 
 func (b *browser) logout(t *testing.T) {
@@ -45,22 +52,24 @@ func TestSetupCanBeInterruptedAndResumed(t *testing.T) {
 	first := i.bootstrap(t, olive)
 
 	viewer := first.appState(t).GetViewer()
-	if viewer.GetUser().GetName() != olive.Name || viewer.GetUser().GetEmail() != olive.Email || len(viewer.GetPermissions()) != 4 {
+	if viewer.GetUser().GetName() != olive.Name || viewer.GetUser().GetEmail() != olive.Email || len(viewer.GetPermissions()) != 3 {
 		t.Errorf("viewer: %v", viewer)
 	}
-	if got := viewer.GetSetupStep(); got != setupv1.SetupStep_SETUP_STEP_INSTANCE_SETTINGS {
+	if got := viewer.GetSetupStep(); got != setupv1.SetupStep_SETUP_STEP_APPEARANCE {
 		t.Errorf("first step: %v", got)
+	}
+	if got := viewer.GetPreferences(); got.GetTheme() != 0 || got.GetAccentColor() != "#7c3aed" {
+		t.Errorf("before choosing anything: %v", got)
 	}
 
 	if _, err := first.completeStep(t, setupv1.SetupStep_SETUP_STEP_FINISH); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Errorf("skipping ahead: %v", err)
 	}
-	settings, err := instancev1connect.NewInstanceServiceClient(first.rpc).
-		UpdateInstanceSettings(t.Context(), &instancev1.UpdateInstanceSettingsRequest{AccentColor: new("#0EA5E9")})
-	if err != nil || settings.GetSettings().GetAccentColor() != "#0ea5e9" {
-		t.Errorf("accent colour: %v, %v", settings, err)
+	appearance := &preferencesv1.UpdatePreferencesRequest{Theme: new(preferencesv1.Theme_THEME_DARK), AccentColor: new("#0EA5E9")}
+	if got := first.updatePreferences(t, appearance); got.GetTheme() != preferencesv1.Theme_THEME_DARK || got.GetAccentColor() != "#0ea5e9" {
+		t.Errorf("appearance: %v", got)
 	}
-	if _, err := first.completeStep(t, setupv1.SetupStep_SETUP_STEP_INSTANCE_SETTINGS); err != nil {
+	if _, err := first.completeStep(t, setupv1.SetupStep_SETUP_STEP_APPEARANCE); err != nil {
 		t.Fatal(err)
 	}
 
@@ -70,17 +79,17 @@ func TestSetupCanBeInterruptedAndResumed(t *testing.T) {
 	}
 	state := second.appState(t)
 	if state.GetSetupState() != setupv1.SetupState_SETUP_STATE_IN_PROGRESS ||
-		state.GetViewer().GetSetupStep() != setupv1.SetupStep_SETUP_STEP_PREFERENCES ||
-		state.GetInstanceSettings().GetAccentColor() != "#0ea5e9" {
+		state.GetViewer().GetSetupStep() != setupv1.SetupStep_SETUP_STEP_PREFERENCES {
 		t.Errorf("resumed at %v", state)
 	}
 
 	if _, err := second.completeStep(t, setupv1.SetupStep_SETUP_STEP_PREFERENCES); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Errorf("without a country: %v", err)
 	}
-	if _, err := preferencesv1connect.NewPreferencesServiceClient(second.rpc).
-		UpdatePreferences(t.Context(), &preferencesv1.UpdatePreferencesRequest{Country: new("GB"), TimeZone: new("Europe/London")}); err != nil {
-		t.Fatal(err)
+	// The appearance from the first step stays as it was.
+	got := second.updatePreferences(t, &preferencesv1.UpdatePreferencesRequest{Country: new("GB"), TimeZone: new("Europe/London")})
+	if got.GetTheme() != preferencesv1.Theme_THEME_DARK || got.GetAccentColor() != "#0ea5e9" || got.GetCountry() != "GB" {
+		t.Errorf("preferences: %v", got)
 	}
 	for _, step := range []setupv1.SetupStep{setupv1.SetupStep_SETUP_STEP_PREFERENCES, setupv1.SetupStep_SETUP_STEP_FINISH} {
 		if _, err := second.completeStep(t, step); err != nil {

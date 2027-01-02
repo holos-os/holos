@@ -140,13 +140,13 @@ func createAdministrator(ctx context.Context, queries *dbgen.Queries, identity a
 	}
 	defaults := preferences.Defaults()
 	return id, queries.CreatePreferences(ctx, dbgen.CreatePreferencesParams{
-		UserID:     id,
-		Theme:      string(defaults.Theme),
-		TimeZone:   defaults.TimeZone,
-		DateFormat: string(defaults.DateFormat),
-		TimeFormat: string(defaults.TimeFormat),
-		WeekStart:  string(defaults.WeekStart),
-		Now:        now,
+		UserID:      id,
+		AccentColor: defaults.AccentColor,
+		TimeZone:    defaults.TimeZone,
+		DateFormat:  string(defaults.DateFormat),
+		TimeFormat:  string(defaults.TimeFormat),
+		WeekStart:   string(defaults.WeekStart),
+		Now:         now,
 	})
 }
 

@@ -9,16 +9,15 @@ import "slices"
 type Permission string
 
 const (
-	PreferencesWrite      Permission = "preferences.write"
-	DashboardRead         Permission = "dashboard.read"
-	SetupManage           Permission = "setup.manage"
-	InstanceSettingsWrite Permission = "instance.settings.write"
+	PreferencesWrite Permission = "preferences.write"
+	DashboardRead    Permission = "dashboard.read"
+	SetupManage      Permission = "setup.manage"
 )
 
 // personal permissions only reach data that belongs to the caller.
 var personal = []Permission{PreferencesWrite, DashboardRead}
 
-var administrative = []Permission{SetupManage, InstanceSettingsWrite}
+var administrative = []Permission{SetupManage}
 
 // Granted returns the permissions a user holds.
 func Granted(isInstanceAdmin bool) []Permission {

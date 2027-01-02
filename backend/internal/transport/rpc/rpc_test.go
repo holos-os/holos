@@ -18,14 +18,13 @@ import (
 	authzv1 "github.com/holos-os/holos/backend/gen/holos/authz/v1"
 	dashboardv1 "github.com/holos-os/holos/backend/gen/holos/dashboard/v1"
 	"github.com/holos-os/holos/backend/gen/holos/dashboard/v1/dashboardv1connect"
-	instancev1 "github.com/holos-os/holos/backend/gen/holos/instance/v1"
-	"github.com/holos-os/holos/backend/gen/holos/instance/v1/instancev1connect"
 	preferencesv1 "github.com/holos-os/holos/backend/gen/holos/preferences/v1"
+	"github.com/holos-os/holos/backend/gen/holos/preferences/v1/preferencesv1connect"
 	setupv1 "github.com/holos-os/holos/backend/gen/holos/setup/v1"
+	"github.com/holos-os/holos/backend/gen/holos/setup/v1/setupv1connect"
 	"github.com/holos-os/holos/backend/internal/domain/auth"
 	"github.com/holos-os/holos/backend/internal/domain/dashboard"
 	"github.com/holos-os/holos/backend/internal/domain/fault"
-	"github.com/holos-os/holos/backend/internal/domain/instance"
 	"github.com/holos-os/holos/backend/internal/domain/preferences"
 	"github.com/holos-os/holos/backend/internal/domain/setup"
 	"github.com/holos-os/holos/backend/internal/transport/cookies"
@@ -44,16 +43,6 @@ func (s sessions) Authenticate(_ context.Context, token string) (auth.Principal,
 		return p, nil
 	}
 	return auth.Principal{}, auth.ErrNoSession
-}
-
-type instanceRepo struct{}
-
-func (instanceRepo) Settings(context.Context) (instance.Settings, error) {
-	return instance.Settings{AccentColor: "#7c3aed"}, nil
-}
-
-func (r instanceRepo) UpdateSettings(ctx context.Context, _ instance.Changes) (instance.Settings, error) {
-	return r.Settings(ctx)
 }
 
 type preferencesRepo struct{}
@@ -78,15 +67,13 @@ func (r setupRepo) UpdateProgress(ctx context.Context, _ func(setup.Progress) (s
 
 // newTestServer has storage that never changes. Nothing can sign in or out.
 func newTestServer(users sessions) *connect.Server {
-	instances := instance.NewService(instanceRepo{})
 	prefs := preferences.NewService(preferencesRepo{}, time.Now)
 	setups := setup.NewService(setupRepo{}, nil, prefs, time.Now, "")
 	return NewServer(zap.NewNop(), untraced, users,
-		NewAppHandler(instances, setups, prefs),
+		NewAppHandler(setups, prefs),
 		NewAuthHandler(nil),
 		NewSetupHandler(setups),
 		NewPreferencesHandler(prefs),
-		NewInstanceHandler(instances),
 		NewDashboardHandler(dashboard.NewService(prefs, time.Now)),
 	)
 }
@@ -178,7 +165,8 @@ func TestPermissionsAreEnforced(t *testing.T) {
 		return err
 	}
 	administrative := func(ctx context.Context) error {
-		_, err := instancev1connect.NewInstanceServiceClient(client).UpdateInstanceSettings(ctx, &instancev1.UpdateInstanceSettingsRequest{})
+		_, err := setupv1connect.NewSetupServiceClient(client).
+			CompleteSetupStep(ctx, &setupv1.CompleteSetupStepRequest{Step: setupv1.SetupStep_SETUP_STEP_APPEARANCE})
 		return err
 	}
 	for _, tt := range []struct {
@@ -205,8 +193,8 @@ func TestPermissionsAreEnforced(t *testing.T) {
 
 func TestRequestsAreValidated(t *testing.T) {
 	accent := "purple"
-	_, err := instancev1connect.NewInstanceServiceClient(newTestClient()).
-		UpdateInstanceSettings(as(t, "admin"), &instancev1.UpdateInstanceSettingsRequest{AccentColor: &accent})
+	_, err := preferencesv1connect.NewPreferencesServiceClient(newTestClient()).
+		UpdatePreferences(as(t, "member"), &preferencesv1.UpdatePreferencesRequest{AccentColor: &accent})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Errorf("got %v, want invalid argument", err)
 	}

@@ -254,14 +254,26 @@ describe("the account menu", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }));
     await waitFor(() => expect(leaveTo).toHaveBeenCalledWith("/login"));
     expect(logout).toHaveBeenCalledOnce();
+    // The sign-in page does not begin with this user's theme.
+    expect(localStorage).toHaveLength(0);
   });
 });
+
+/** What an administrator with another accent sees. */
+const withAccent = (accentColor: string) => {
+  const { viewer } = appStates.admin;
+  return {
+    ...appStates.admin,
+    viewer: { ...viewer, preferences: { ...viewer.preferences, accentColor } },
+  };
+};
+const shownAccent = () => document.documentElement.style.getPropertyValue("--primary");
 
 test("a session that ends leads to the sign-in page and back", async () => {
   let isSignedIn = true;
   const { router, queryClient } = renderApp("/people", ({ service }) => {
     service(AppService, {
-      getAppState: () => (isSignedIn ? appStates.admin : appStates.signedOut),
+      getAppState: () => (isSignedIn ? withAccent("#15803d") : appStates.signedOut),
     });
     service(DashboardService, {
       getDashboard: () => {
@@ -272,6 +284,7 @@ test("a session that ends leads to the sign-in page and back", async () => {
   });
   await userEvent.click(await screen.findByRole("link", { name: "Dashboard" }));
   await screen.findByText("Nothing on your calendar today");
+  expect(shownAccent()).toContain("#15803d");
 
   isSignedIn = false;
   await queryClient.invalidateQueries();
@@ -279,6 +292,7 @@ test("a session that ends leads to the sign-in page and back", async () => {
   expect(router.state.location.pathname).toBe("/login");
   // Nothing of the user's stays behind.
   expect(queryClient.getQueryCache().getAll()).toHaveLength(1);
+  expect(shownAccent()).toBe("");
 });
 
 test("another person's data goes away when they sign in from another tab", async () => {
@@ -291,7 +305,7 @@ test("another person's data goes away when they sign in from another tab", async
               ...appStates.user,
               viewer: { ...appStates.user.viewer, user: { id: "2", name: "Alan Turing" } },
             }
-          : appStates.admin,
+          : withAccent("#15803d"),
     });
     service(DashboardService, {
       getDashboard: () =>
@@ -301,11 +315,13 @@ test("another person's data goes away when they sign in from another tab", async
     });
   });
   await screen.findByText("Dentist");
+  expect(shownAccent()).toContain("#15803d");
 
   isOther = true;
   await queryClient.invalidateQueries({ queryKey: appStateKey });
   await waitFor(() => expect(screen.queryByText("Dentist")).toBeNull());
   expect(screen.getByText("Loading today's events…")).toBeTruthy();
+  expect(shownAccent()).toContain("#7c3aed");
 });
 
 /** Shows the dashboard, and then the banner. */

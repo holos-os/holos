@@ -33,12 +33,12 @@ const minBootstrapTokenLength = 32
 type Step string
 
 const (
-	StepInstanceSettings Step = "instance_settings"
-	StepPreferences      Step = "preferences"
-	StepFinish           Step = "finish"
+	StepAppearance  Step = "appearance"
+	StepPreferences Step = "preferences"
+	StepFinish      Step = "finish"
 )
 
-var steps = []Step{StepInstanceSettings, StepPreferences, StepFinish}
+var steps = []Step{StepAppearance, StepPreferences, StepFinish}
 
 type State int
 

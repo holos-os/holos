@@ -19,12 +19,13 @@ func NewPreferencesHandler(service *preferences.Service) *PreferencesHandler {
 func (h *PreferencesHandler) UpdatePreferences(ctx context.Context, req *preferencesv1.UpdatePreferencesRequest) (*preferencesv1.UpdatePreferencesResponse, error) {
 	principal, _ := principalFrom(ctx)
 	updated, err := h.preferences.Update(ctx, principal.UserID, preferences.Changes{
-		Theme:      themes.optional(req.Theme),
-		Country:    req.Country,
-		TimeZone:   req.TimeZone,
-		DateFormat: dateFormats.optional(req.DateFormat),
-		TimeFormat: timeFormats.optional(req.TimeFormat),
-		WeekStart:  weekStarts.optional(req.WeekStart),
+		Theme:       themes.optional(req.Theme),
+		AccentColor: req.AccentColor,
+		Country:     req.Country,
+		TimeZone:    req.TimeZone,
+		DateFormat:  dateFormats.optional(req.DateFormat),
+		TimeFormat:  timeFormats.optional(req.TimeFormat),
+		WeekStart:   weekStarts.optional(req.WeekStart),
 	})
 	if err != nil {
 		return nil, err
@@ -34,12 +35,13 @@ func (h *PreferencesHandler) UpdatePreferences(ctx context.Context, req *prefere
 
 func protoPreferences(p preferences.Preferences) *preferencesv1.Preferences {
 	return &preferencesv1.Preferences{
-		Theme:      themes.proto[p.Theme],
-		Country:    p.Country,
-		TimeZone:   p.TimeZone,
-		DateFormat: dateFormats.proto[p.DateFormat],
-		TimeFormat: timeFormats.proto[p.TimeFormat],
-		WeekStart:  weekStarts.proto[p.WeekStart],
+		Theme:       themes.proto[p.Theme],
+		AccentColor: p.AccentColor,
+		Country:     p.Country,
+		TimeZone:    p.TimeZone,
+		DateFormat:  dateFormats.proto[p.DateFormat],
+		TimeFormat:  timeFormats.proto[p.TimeFormat],
+		WeekStart:   weekStarts.proto[p.WeekStart],
 	}
 }
 

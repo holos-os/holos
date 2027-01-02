@@ -66,15 +66,15 @@ func TestStepsAreDoneInOrder(t *testing.T) {
 		want    Progress
 		err     error
 	}{
-		{"first step", at(StepInstanceSettings), StepInstanceSettings, "", at(StepPreferences), nil},
+		{"first step", at(StepAppearance), StepAppearance, "", at(StepPreferences), nil},
 		{"preferences", at(StepPreferences), StepPreferences, "GB", at(StepFinish), nil},
 		{"preferences without a country", at(StepPreferences), StepPreferences, "", at(StepPreferences), ErrCountryRequired},
 		{"finish", at(StepFinish), StepFinish, "GB", done(now), nil},
-		{"ahead by one", at(StepInstanceSettings), StepPreferences, "GB", at(StepInstanceSettings), ErrStepNotReached},
-		{"ahead by two", at(StepInstanceSettings), StepFinish, "GB", at(StepInstanceSettings), ErrStepNotReached},
-		{"again", at(StepFinish), StepInstanceSettings, "GB", at(StepFinish), nil},
+		{"ahead by one", at(StepAppearance), StepPreferences, "GB", at(StepAppearance), ErrStepNotReached},
+		{"ahead by two", at(StepAppearance), StepFinish, "GB", at(StepAppearance), ErrStepNotReached},
+		{"again", at(StepFinish), StepAppearance, "GB", at(StepFinish), nil},
 		{"finish again", done(earlier), StepFinish, "GB", done(earlier), nil},
-		{"first step after the end", done(earlier), StepInstanceSettings, "GB", done(earlier), nil},
+		{"first step after the end", done(earlier), StepAppearance, "GB", done(earlier), nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := tt.from.complete(tt.step, preferences.Preferences{Country: tt.country}, now)

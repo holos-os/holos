@@ -3,6 +3,8 @@ package preferences
 
 import (
 	"context"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,8 +14,9 @@ import (
 )
 
 var (
-	ErrUnknownCountry  = fault.New(fault.Invalid, "That country does not exist.")
-	ErrUnknownTimeZone = fault.New(fault.Invalid, "That time zone does not exist.")
+	ErrInvalidAccentColor = fault.New(fault.Invalid, "The accent colour must look like #7c3aed.")
+	ErrUnknownCountry     = fault.New(fault.Invalid, "That country does not exist.")
+	ErrUnknownTimeZone    = fault.New(fault.Invalid, "That time zone does not exist.")
 )
 
 type Theme string
@@ -50,7 +53,10 @@ const (
 )
 
 type Preferences struct {
+	// Theme is empty until the user chooses one during setup.
 	Theme Theme
+	// AccentColor is #rrggbb in lower case.
+	AccentColor string
 	// Country is an ISO 3166-1 alpha-2 code. It is empty until the user chooses
 	// one during setup.
 	Country string
@@ -65,22 +71,24 @@ type Preferences struct {
 // browser.
 func Defaults() Preferences {
 	return Preferences{
-		Theme:      ThemeLight,
-		TimeZone:   "UTC",
-		DateFormat: DateDMYSlash,
-		TimeFormat: Time24Hour,
-		WeekStart:  WeekStartMonday,
+		AccentColor: "#7c3aed",
+		TimeZone:    "UTC",
+		DateFormat:  DateDMYSlash,
+		TimeFormat:  Time24Hour,
+		WeekStart:   WeekStartMonday,
 	}
 }
 
 // Changes leaves every preference that is nil as it is.
 type Changes struct {
-	Theme      *Theme
-	Country    *string
-	TimeZone   *string
-	DateFormat *DateFormat
-	TimeFormat *TimeFormat
-	WeekStart  *WeekStart
+	Theme *Theme
+	// AccentColor may be in either case.
+	AccentColor *string
+	Country     *string
+	TimeZone    *string
+	DateFormat  *DateFormat
+	TimeFormat  *TimeFormat
+	WeekStart   *WeekStart
 }
 
 type Repository interface {
@@ -99,7 +107,16 @@ func (s *Service) Get(ctx context.Context, userID uuid.UUID) (Preferences, error
 	return s.repo.Preferences(ctx, userID)
 }
 
+var hexColor = regexp.MustCompile(`^#[0-9a-f]{6}$`)
+
 func (s *Service) Update(ctx context.Context, userID uuid.UUID, changes Changes) (Preferences, error) {
+	if changes.AccentColor != nil {
+		accent := strings.ToLower(*changes.AccentColor)
+		if !hexColor.MatchString(accent) {
+			return Preferences{}, ErrInvalidAccentColor
+		}
+		changes.AccentColor = &accent
+	}
 	if changes.Country != nil && !isCountry(*changes.Country) {
 		return Preferences{}, ErrUnknownCountry
 	}

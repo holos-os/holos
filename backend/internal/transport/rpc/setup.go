@@ -51,7 +51,7 @@ var setupStates = map[setup.State]setupv1.SetupState{
 }
 
 var setupSteps = newEnum(map[setupv1.SetupStep]setup.Step{
-	setupv1.SetupStep_SETUP_STEP_INSTANCE_SETTINGS: setup.StepInstanceSettings,
-	setupv1.SetupStep_SETUP_STEP_PREFERENCES:       setup.StepPreferences,
-	setupv1.SetupStep_SETUP_STEP_FINISH:            setup.StepFinish,
+	setupv1.SetupStep_SETUP_STEP_APPEARANCE:  setup.StepAppearance,
+	setupv1.SetupStep_SETUP_STEP_PREFERENCES: setup.StepPreferences,
+	setupv1.SetupStep_SETUP_STEP_FINISH:      setup.StepFinish,
 })

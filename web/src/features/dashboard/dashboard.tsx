@@ -6,9 +6,8 @@ import { useEffect } from "react";
 import { Page } from "@/components/page";
 import { LoadError } from "@/components/states";
 import { Agenda, AgendaSkeleton } from "@/features/dashboard/agenda";
-import { Permission } from "@/gen/holos/authz/v1/authz_pb";
 import { DashboardService } from "@/gen/holos/dashboard/v1/dashboard_pb";
-import { can, useAppState, usePreferences } from "@/lib/app-state";
+import { isAdmin, useAppState, usePreferences } from "@/lib/app-state";
 import { dateAt, formatDate, weekday } from "@/lib/datetime";
 import { modules } from "@/lib/modules";
 import { useNow } from "@/lib/use-now";
@@ -69,9 +68,9 @@ export function Dashboard() {
 }
 
 function ModuleLinks() {
-  const isAdmin = can(useAppState(), Permission.INSTANCE_SETTINGS_WRITE);
+  const showAdmin = isAdmin(useAppState());
   const { people, calendar, settings, admin } = modules;
-  const links = [people, calendar, settings, ...(isAdmin ? [admin] : [])];
+  const links = [people, calendar, settings, ...(showAdmin ? [admin] : [])];
   return (
     <section aria-labelledby="modules-heading">
       <h2 id="modules-heading" className="pb-2 font-medium">

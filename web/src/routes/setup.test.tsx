@@ -6,7 +6,6 @@ import { expect, test, vi } from "vitest";
 
 import { AppService, type GetAppStateResponseSchema } from "@/gen/holos/app/v1/app_pb";
 import { DashboardService } from "@/gen/holos/dashboard/v1/dashboard_pb";
-import { InstanceService } from "@/gen/holos/instance/v1/instance_pb";
 import { PreferencesService, Theme } from "@/gen/holos/preferences/v1/preferences_pb";
 import {
   type BeginSetupRequest,
@@ -86,59 +85,136 @@ test("a failed sign-in is explained during setup as well", async () => {
   expect(screen.getByLabelText("Bootstrap token")).toBeTruthy();
 });
 
-test("setup goes from the accent colour to the dashboard", async () => {
+const { classList, style } = document.documentElement;
+
+/** A server that remembers what it is told, from the first step on. */
+function startSetup() {
   const saved: unknown[] = [];
-  const steps = [SetupStep.INSTANCE_SETTINGS, SetupStep.PREFERENCES, SetupStep.FINISH];
+  const steps = [SetupStep.APPEARANCE, SetupStep.PREFERENCES, SetupStep.FINISH];
+  let { viewer } = appStates.settingUp(SetupStep.APPEARANCE);
+  let setupState: SetupState = SetupState.IN_PROGRESS;
   renderApp("/", ({ service }) => {
-    let state: MessageInitShape<typeof GetAppStateResponseSchema> = appStates.settingUp(steps[0]!);
-    service(AppService, { getAppState: () => state });
-    service(InstanceService, {
-      updateInstanceSettings: ({ accentColor }) => {
-        saved.push(accentColor);
-        return { settings: { accentColor } };
-      },
-    });
+    service(AppService, { getAppState: () => ({ setupState, viewer }) });
     service(PreferencesService, {
-      updatePreferences: ({ theme, country }) => {
-        saved.push({ theme, country });
-        return { preferences: { ...appStates.admin.viewer.preferences, theme, country } };
+      updatePreferences: ({ theme, accentColor, country }) => {
+        saved.push({ theme, accentColor, country });
+        const before = viewer.preferences;
+        const preferences = {
+          ...before,
+          theme: theme ?? before.theme,
+          accentColor: accentColor ?? before.accentColor,
+          country: country ?? before.country,
+        };
+        viewer = { ...viewer, preferences };
+        return { preferences };
       },
     });
     service(SetupService, {
       completeSetupStep: ({ step }) => {
-        const next = steps[steps.indexOf(step) + 1];
-        if (!next) state = appStates.admin;
-        return next
-          ? { state: SetupState.IN_PROGRESS, currentStep: next }
-          : { state: SetupState.COMPLETE };
+        const currentStep = steps[steps.indexOf(step) + 1] ?? SetupStep.UNSPECIFIED;
+        setupState = currentStep ? SetupState.IN_PROGRESS : SetupState.COMPLETE;
+        viewer = { ...viewer, setupStep: currentStep };
+        return { state: setupState, currentStep };
       },
     });
     service(DashboardService, { getDashboard: () => ({ today: "2027-01-01" }) });
   });
+  return saved;
+}
+
+const isChecked = (name: string) =>
+  screen.getByRole("radio", { name }).getAttribute("aria-checked") === "true";
+
+const continueTo = async (heading: string) => {
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByRole("heading", { name: heading });
+};
+
+test("setup goes from the appearance to the dashboard", async () => {
+  const saved = startSetup();
   const user = userEvent.setup();
 
-  const colour = await screen.findByLabelText("Or any other colour");
+  await user.click(await screen.findByRole("radio", { name: "Dark" }));
+  expect(classList.contains("dark")).toBe(true);
+  await user.click(screen.getByRole("radio", { name: "Custom colour" }));
+  const colour = screen.getByLabelText("Hex colour");
   await user.clear(colour);
   await user.type(colour, "#16A34A");
-  expect(document.documentElement.style.getPropertyValue("--primary")).toContain("#16a34a");
-  await user.click(screen.getByRole("button", { name: "Continue" }));
+  expect(style.getPropertyValue("--primary")).toContain("#16a34a");
+  await continueTo("Set your preferences");
+  // One call saves both.
+  expect(saved).toEqual([{ theme: Theme.DARK, accentColor: "#16a34a" }]);
 
-  await screen.findByRole("heading", { name: "Set your preferences" });
+  // The browser prefers the light theme, and its suggestions must not bring it back.
   const country = screen.getByLabelText("Country");
   await user.click(country);
   await user.clear(country);
   await user.type(country, "holl");
   await user.click(await screen.findByRole("option", { name: "Netherlands" }));
-  await user.click(screen.getByRole("radio", { name: "Dark" }));
-  expect(document.documentElement.classList.contains("dark")).toBe(true);
-  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await continueTo("Ready to go");
+  expect(saved).toEqual([{ theme: Theme.DARK, accentColor: "#16a34a" }, { country: "NL" }]);
 
-  const finish = await screen.findByRole("button", { name: "Finish setup" });
-  const colourAgain = watchFor(() => screen.queryByLabelText("Or any other colour"));
-  await user.click(finish);
+  const appearanceAgain = watchFor(() => screen.queryByRole("radio", { name: "Dark" }));
+  await user.click(screen.getByRole("button", { name: "Finish setup" }));
   expect(await screen.findByText("Nothing on your calendar today")).toBeTruthy();
-  expect(colourAgain.current).toBe(false);
-  expect(saved).toEqual(["#16a34a", { country: "NL", theme: Theme.DARK }]);
+  expect(appearanceAgain.current).toBe(false);
+  expect(classList.contains("dark")).toBe(true);
+  expect(style.getPropertyValue("--primary")).toContain("#16a34a");
+});
+
+test("the theme starts as the system's, and then as what was saved", async () => {
+  const original = window.matchMedia;
+  const system = vi
+    .spyOn(window, "matchMedia")
+    .mockImplementation((media) => Object.assign(original(media), { matches: true }));
+  const saved = startSetup();
+  await screen.findByRole("radio", { name: "Dark" });
+  expect(isChecked("Dark")).toBe(true);
+  expect(isChecked("Purple")).toBe(true);
+
+  await userEvent.click(screen.getByRole("radio", { name: "Light" }));
+  await userEvent.click(screen.getByRole("radio", { name: "Teal" }));
+  await continueTo("Set your preferences");
+  await userEvent.click(screen.getByRole("button", { name: "Back" }));
+  await screen.findByRole("heading", { name: "Choose how Holos looks" });
+  expect(isChecked("Light")).toBe(true);
+  expect(isChecked("Teal")).toBe(true);
+  expect(saved).toHaveLength(1);
+  system.mockRestore();
+});
+
+test("a colour that is not a preset is shown as the custom one", async () => {
+  const state = appStates.settingUp(SetupStep.APPEARANCE);
+  const preferences = { ...state.viewer.preferences, theme: Theme.DARK, accentColor: "#facc15" };
+  renderApp("/", ({ service }) => {
+    service(AppService, {
+      getAppState: () => ({ ...state, viewer: { ...state.viewer, preferences } }),
+    });
+  });
+  const colour = await screen.findByLabelText<HTMLInputElement>("Hex colour");
+  expect(colour.value).toBe("#facc15");
+  expect(isChecked("Custom colour")).toBe(true);
+  expect(isChecked("Dark")).toBe(true);
+
+  await userEvent.click(screen.getByRole("radio", { name: "Blue" }));
+  expect(screen.queryByLabelText("Hex colour")).toBeNull();
+  // Going back to a custom colour starts from the one in use.
+  await userEvent.click(screen.getByRole("radio", { name: "Custom colour" }));
+  expect(screen.getByLabelText<HTMLInputElement>("Hex colour").value).toBe("#0369a1");
+});
+
+test("something that is not a colour is neither shown nor saved", async () => {
+  const saved = startSetup();
+  await userEvent.click(await screen.findByRole("radio", { name: "Custom colour" }));
+  const colour = screen.getByLabelText("Hex colour");
+  await userEvent.clear(colour);
+  await userEvent.type(colour, "purple");
+  expect(screen.getByText("Enter a colour such as #7c3aed.")).toBeTruthy();
+  expect(style.getPropertyValue("--primary")).toContain("#7c3aed");
+
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(document.activeElement).toBe(colour);
+  expect(saved).toEqual([]);
 });
 
 test("setup resumes at the server's step and shows its errors", async () => {
@@ -178,7 +254,7 @@ test("going back moves the focus to the heading, as in Safari", async () => {
   });
   // Safari does not focus a button that is clicked, and neither does fireEvent.
   fireEvent.click(await screen.findByRole("button", { name: "Back" }));
-  const heading = await screen.findByRole("heading", { name: "Choose an accent colour" });
+  const heading = await screen.findByRole("heading", { name: "Choose how Holos looks" });
   expect(document.activeElement).toBe(heading);
 });
 
@@ -188,17 +264,19 @@ test("a session that ends during setup leaves no preview and no bootstrap page",
     service(AppService, {
       getAppState: () =>
         isSignedIn
-          ? appStates.settingUp(SetupStep.PREFERENCES)
+          ? appStates.settingUp(SetupStep.APPEARANCE)
           : { ...appStates.signedOut, setupState: SetupState.IN_PROGRESS },
     });
   });
-  const { classList } = document.documentElement;
   await userEvent.click(await screen.findByRole("radio", { name: "Dark" }));
+  await userEvent.click(screen.getByRole("radio", { name: "Red" }));
   expect(classList.contains("dark")).toBe(true);
+  expect(style.getPropertyValue("--primary")).toContain("#dc2626");
   const token = watchFor(() => screen.queryByLabelText("Bootstrap token"));
   isSignedIn = false;
   await queryClient.invalidateQueries();
   expect((await screen.findByRole("alert")).textContent).toContain("Your session has ended");
   expect(token.current).toBe(false);
   expect(classList.contains("dark")).toBe(false);
+  expect(style.getPropertyValue("--primary")).toBe("");
 });

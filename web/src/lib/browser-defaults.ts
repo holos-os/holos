@@ -1,11 +1,15 @@
 import { DateFormat, Theme, TimeFormat } from "@/gen/holos/preferences/v1/preferences_pb";
 import { countryOf, currentZoneName, timeZonesOf } from "@/lib/regions";
 
+/** The theme that the operating system uses. */
+export function browserTheme(): Theme {
+  return matchMedia("(prefers-color-scheme: dark)").matches ? Theme.DARK : Theme.LIGHT;
+}
+
 /** What the browser suggests for the preferences of somebody who has none yet. */
 export function browserDefaults(language: string = navigator.language) {
   const timeZone = currentZoneName(Intl.DateTimeFormat().resolvedOptions().timeZone);
   return {
-    theme: matchMedia("(prefers-color-scheme: dark)").matches ? Theme.DARK : Theme.LIGHT,
     country: guessCountry(language, timeZone),
     timeZone,
     dateFormat: guessDateFormat(language),

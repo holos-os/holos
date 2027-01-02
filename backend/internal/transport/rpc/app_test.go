@@ -11,7 +11,6 @@ import (
 	appv1 "github.com/holos-os/holos/backend/gen/holos/app/v1"
 	"github.com/holos-os/holos/backend/gen/holos/app/v1/appv1connect"
 	authzv1 "github.com/holos-os/holos/backend/gen/holos/authz/v1"
-	instancev1 "github.com/holos-os/holos/backend/gen/holos/instance/v1"
 	preferencesv1 "github.com/holos-os/holos/backend/gen/holos/preferences/v1"
 	setupv1 "github.com/holos-os/holos/backend/gen/holos/setup/v1"
 )
@@ -21,19 +20,16 @@ func TestAppStateDependsOnTheCaller(t *testing.T) {
 	server := newTestServer(sessions{"member": {UserID: userID, Name: "Olive", Email: "olive@example.com"}})
 	client := appv1connect.NewAppServiceClient(connect.NewClient(connectinprocess.New(server)))
 
-	anonymous := &appv1.GetAppStateResponse{
-		SetupState:       setupv1.SetupState_SETUP_STATE_IN_PROGRESS,
-		InstanceSettings: &instancev1.InstanceSettings{AccentColor: "#7c3aed"},
-	}
+	anonymous := &appv1.GetAppStateResponse{SetupState: setupv1.SetupState_SETUP_STATE_IN_PROGRESS}
 	member := proto.CloneOf(anonymous)
 	member.Viewer = &appv1.Viewer{
 		User: &appv1.User{Id: userID.String(), Name: "Olive", Email: "olive@example.com"},
 		Preferences: &preferencesv1.Preferences{
-			Theme:      preferencesv1.Theme_THEME_LIGHT,
-			TimeZone:   "UTC",
-			DateFormat: preferencesv1.DateFormat_DATE_FORMAT_DMY_SLASH,
-			TimeFormat: preferencesv1.TimeFormat_TIME_FORMAT_24_HOUR,
-			WeekStart:  preferencesv1.WeekStart_WEEK_START_MONDAY,
+			AccentColor: "#7c3aed",
+			TimeZone:    "UTC",
+			DateFormat:  preferencesv1.DateFormat_DATE_FORMAT_DMY_SLASH,
+			TimeFormat:  preferencesv1.TimeFormat_TIME_FORMAT_24_HOUR,
+			WeekStart:   preferencesv1.WeekStart_WEEK_START_MONDAY,
 		},
 		Permissions: []authzv1.Permission{
 			authzv1.Permission_PERMISSION_PREFERENCES_WRITE,

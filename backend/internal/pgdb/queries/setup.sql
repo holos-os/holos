@@ -1,11 +1,3 @@
--- name: GetInstanceSettings :one
-SELECT accent_color FROM instance;
-
--- name: UpdateInstanceSettings :one
-UPDATE instance
-SET accent_color = coalesce(sqlc.narg(accent_color), accent_color)
-RETURNING accent_color;
-
 -- name: GetSetupProgress :one
 SELECT
     EXISTS (SELECT 1 FROM users) AS has_users,

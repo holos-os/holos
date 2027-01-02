@@ -4,7 +4,7 @@ import { createQueryOptions, useSuspenseQuery } from "@connectrpc/connect-query"
 import { useQueryClient } from "@tanstack/react-query";
 
 import { AppService, type GetAppStateResponse } from "@/gen/holos/app/v1/app_pb";
-import type { Permission } from "@/gen/holos/authz/v1/authz_pb";
+import { Permission } from "@/gen/holos/authz/v1/authz_pb";
 import { type Preferences, PreferencesSchema } from "@/gen/holos/preferences/v1/preferences_pb";
 import { SetupState } from "@/gen/holos/setup/v1/setup_pb";
 import { appStateKey } from "@/lib/query-client";
@@ -48,6 +48,11 @@ export function useUpdatePreferences() {
         viewer: { ...viewer, preferences: { ...viewer.preferences, ...changes } },
       };
     });
+}
+
+/** Whether to show Admin, which takes a permission that only administrators hold. */
+export function isAdmin(state: GetAppStateResponse): boolean {
+  return can(state, Permission.SETUP_MANAGE);
 }
 
 export function can(state: GetAppStateResponse, permission: Permission): boolean {
