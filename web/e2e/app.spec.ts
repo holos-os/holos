@@ -73,6 +73,12 @@ test("the accent colour and the theme last until signing out", async ({ page }) 
   await expectTheme(page, "light");
 
   await menu.click();
+  for (const row of ["Settings", "Light", "Dark", "Sign out"]) {
+    await expect(page.getByRole("menu").getByText(row, { exact: true })).toHaveCSS(
+      "cursor",
+      "pointer",
+    );
+  }
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expectTheme(page, "light dark");
   await page.emulateMedia({ colorScheme: "light" });

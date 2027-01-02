@@ -60,7 +60,7 @@ function Combobox({
         onKeyDown={searchOnType}
         className={cn(
           controlStyles,
-          "flex items-center gap-2 text-left select-none hover:bg-accent focus-visible:outline-offset-0",
+          "flex cursor-pointer items-center gap-2 text-left select-none hover:bg-accent focus-visible:outline-offset-0",
         )}
       >
         {chosen ? (

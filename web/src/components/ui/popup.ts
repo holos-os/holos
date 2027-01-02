@@ -7,4 +7,4 @@ export const popupStyles =
 
 /** A row in one. */
 export const popupItemStyles =
-  "flex min-h-control w-full cursor-default items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none select-none data-highlighted:bg-accent data-disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0";
+  "flex min-h-control w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none select-none data-highlighted:bg-accent data-disabled:cursor-default data-disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0";

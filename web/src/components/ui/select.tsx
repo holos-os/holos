@@ -22,7 +22,7 @@ function Select<Value>({ items, value, onValueChange }: SelectProps<Value>) {
       <SelectPrimitive.Trigger
         className={cn(
           controlStyles,
-          "flex items-center justify-between gap-2 text-left select-none hover:bg-accent focus-visible:outline-offset-0",
+          "flex cursor-pointer items-center justify-between gap-2 text-left select-none hover:bg-accent focus-visible:outline-offset-0",
         )}
       >
         <SelectPrimitive.Value className="truncate" />
