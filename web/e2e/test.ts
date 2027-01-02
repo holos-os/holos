@@ -116,7 +116,8 @@ export async function saveTheme(page: Page, theme: "light" | "dark") {
   await expect(response).toBeOK();
 }
 
-export async function expectTheme(page: Page, theme: "light" | "dark") {
+/** "light dark" follows the system. */
+export async function expectTheme(page: Page, theme: "light" | "dark" | "light dark") {
   await expect(page.locator("html")).toHaveCSS("color-scheme", theme);
 }
 

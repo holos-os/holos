@@ -60,17 +60,33 @@ test("setup can be interrupted and finished in another browser", async ({ page, 
     await authenticate(page, owner);
   });
 
-  await test.step("choose the accent colour", async () => {
-    await expect(page.getByRole("heading", { name: "Choose an accent colour" })).toBeVisible();
+  await test.step("choose the appearance", async () => {
+    await expect(page.getByRole("heading", { name: "Choose how Holos looks" })).toBeVisible();
     await expect(page.getByText("Signed in as Olive Owner")).toBeVisible();
+    // The system is dark by now.
+    await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
     await expect(page.getByRole("radio", { name: "Purple" })).toBeChecked();
-    await page.getByRole("radio", { name: "Green" }).click();
-    for (const colorScheme of ["light", "dark"] as const) {
-      await page.emulateMedia({ colorScheme });
+
+    // Both groups work with the keyboard.
+    await page.getByRole("radio", { name: "Dark" }).focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+    await expectTheme(page, "light");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("radio", { name: "Custom colour" })).toBeChecked();
+    await page.getByLabel("Hex colour").fill("#ffff00");
+    for (const theme of ["Light", "Dark"]) {
+      await page.getByRole("radio", { name: theme }).click();
       await expectAccessible(page);
     }
+
+    await page.getByRole("radio", { name: "Green" }).click();
+    await expect(page.getByLabel("Hex colour")).toBeHidden();
+    await expectAccessible(page);
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("heading", { name: "Set your preferences" })).toBeVisible();
+    await expectTheme(page, "dark");
   });
 
   const other = await openBrowser();
@@ -79,7 +95,16 @@ test("setup can be interrupted and finished in another browser", async ({ page, 
     await other.goto("/");
     await expect(other.getByText("Setting up Holos is not finished.")).toBeVisible();
     await expect(other.getByLabel("Bootstrap token")).toBeHidden();
+    await expectTheme(other, "light dark");
     await signIn(other);
+    await expect(other.getByRole("heading", { name: "Set your preferences" })).toBeVisible();
+    await expectTheme(other, "dark");
+
+    // Going back shows what the first browser saved.
+    await other.getByRole("button", { name: "Back" }).click();
+    await expect(other.getByRole("radio", { name: "Dark" })).toBeChecked();
+    await expect(other.getByRole("radio", { name: "Green" })).toBeChecked();
+    await other.getByRole("button", { name: "Continue" }).click();
     await expect(other.getByRole("heading", { name: "Set your preferences" })).toBeVisible();
   });
 
@@ -96,10 +121,6 @@ test("setup can be interrupted and finished in another browser", async ({ page, 
     await other.getByRole("option", { name: "31.12.2027" }).click();
     await expect(other.getByLabel("Date format")).toHaveText("31.12.2027");
 
-    await expectTheme(other, "light");
-    await expectAccessible(other);
-    await other.getByRole("radio", { name: "Dark" }).click();
-    await expectTheme(other, "dark");
     await expectAccessible(other);
     await other.getByRole("button", { name: "Continue" }).click();
   });

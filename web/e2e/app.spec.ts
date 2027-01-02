@@ -34,17 +34,28 @@ test("every module can be reached, and every page reloaded", async ({ page }) =>
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
 });
 
-test("the accent colour from setup is used everywhere", async ({ page }) => {
+test("the accent colour and the theme last until signing out", async ({ page }) => {
+  const purple = "rgb(124, 58, 237)";
   const green = "rgb(21, 128, 61)";
   await page.goto("/");
   const link = page.getByRole("link", { name: "Sign in with your identity provider" });
-  await expect(link).toHaveCSS("background-color", green);
+  await expect(link).toHaveCSS("background-color", purple);
 
   await signIn(page);
   await saveTheme(page, "light");
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  const avatar = page.getByRole("button", { name: "Account menu" }).getByText("O", { exact: true });
-  await expect(avatar).toHaveCSS("background-color", green);
+  const menu = page.getByRole("button", { name: "Account menu" });
+  // Setup chose this one.
+  await expect(menu.getByText("O", { exact: true })).toHaveCSS("background-color", green);
+  await expectTheme(page, "light");
+
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expectTheme(page, "light dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(link).toHaveCSS("background-color", purple);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
 });
 
 test("a new theme reaches another browser without a reload", async ({ page, openBrowser }) => {
