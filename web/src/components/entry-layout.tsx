@@ -5,6 +5,8 @@ import { usePageTitle } from "@/components/page";
 
 interface EntryLayoutProps {
   title: string;
+  /** Replaces the title as the heading. */
+  heading?: ReactNode;
   /** Between the logo and the heading, such as progress. */
   above?: ReactNode;
   children: ReactNode;
@@ -12,7 +14,7 @@ interface EntryLayoutProps {
 }
 
 /** The frame of pages outside the app shell. */
-export function EntryLayout({ title, above, children, footer }: EntryLayoutProps) {
+export function EntryLayout({ title, heading = title, above, children, footer }: EntryLayoutProps) {
   usePageTitle(title);
   return (
     <div
@@ -26,7 +28,7 @@ export function EntryLayout({ title, above, children, footer }: EntryLayoutProps
         </div>
         {above && <div className="mt-5">{above}</div>}
         <h1 tabIndex={-1} className="mt-6 text-xl font-semibold">
-          {title}
+          {heading}
         </h1>
         {children}
       </main>

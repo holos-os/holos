@@ -162,7 +162,7 @@ test("setup goes from the appearance to the dashboard", async () => {
   await user.click(screen.getByLabelText("Country"));
   await user.keyboard("holl");
   await user.click(await screen.findByRole("option", { name: "Netherlands" }));
-  await continueTo("Ready to go");
+  await continueTo("Ready to go!");
   expect(saved).toEqual([{ theme: Theme.DARK, accentColor: "#16a34a" }, { country: "NL" }]);
 
   const appearanceAgain = watchFor(() => screen.queryByRole("radio", { name: "Dark" }));

@@ -15,6 +15,8 @@ const steps = ["Account", "Appearance", "Preferences", "Finish"] as const;
 interface StepLayoutProps {
   step: (typeof steps)[number];
   title: string;
+  /** Replaces the title as the heading. */
+  heading?: ReactNode;
   description?: ReactNode;
   children?: ReactNode;
   /** What went wrong when the step was submitted. */
@@ -29,6 +31,7 @@ interface StepLayoutProps {
 export function StepLayout({
   step,
   title,
+  heading,
   description,
   children,
   error,
@@ -38,7 +41,12 @@ export function StepLayout({
   onBack,
 }: StepLayoutProps) {
   return (
-    <EntryLayout title={title} above={<Progress step={step} />} footer={<SignedInAs />}>
+    <EntryLayout
+      title={title}
+      heading={heading}
+      above={<Progress step={step} />}
+      footer={<SignedInAs />}
+    >
       {description && (
         <p className="mt-1.5 text-pretty text-muted-foreground">{description}</p>
       )}
