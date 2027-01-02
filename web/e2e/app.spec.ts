@@ -22,16 +22,25 @@ test("the dashboard shows an empty day in the user's formats", async ({ page }) 
 test("every module can be reached, and every page reloaded", async ({ page }) => {
   await signIn(page);
   const navigation = page.getByRole("navigation", { name: "Main" });
-  for (const name of ["People", "Calendar", "Settings", "Admin"]) {
-    await navigation.getByRole("link", { name }).click();
+  const account = page.getByRole("button", { name: "Account menu" });
+  for (const name of ["People", "Calendar", "Admin", "Settings"]) {
+    if (name === "Settings") {
+      await expect(navigation.getByRole("link", { name })).toHaveCount(0);
+      await account.click();
+      await page.getByRole("menuitem", { name }).click();
+      await expect(account).toHaveAttribute("aria-current", "true");
+      await expect(navigation.locator("[aria-current]")).toHaveCount(0);
+    } else {
+      await navigation.getByRole("link", { name }).click();
+    }
     await expect(page).toHaveURL(`/${name.toLowerCase()}`);
     await expect(page.getByRole("heading", { level: 1, name })).toBeFocused();
     await expect(page.getByText(`${name} is not available yet`)).toBeVisible();
   }
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Admin" })).toBeVisible();
-  await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Admin" })).toBeVisible();
 });
 
 test("the accent colour and the theme last until signing out", async ({ page }) => {

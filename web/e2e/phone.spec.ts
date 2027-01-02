@@ -19,6 +19,7 @@ test("everything can be reached by touch on a phone", async ({ page }) => {
     await expect(link).toHaveAttribute("aria-current", "page");
   }
 
+  await expect(account).not.toHaveAttribute("aria-current");
   for (const name of ["Settings", "Admin"]) {
     await expect(navigation.getByRole("link", { name })).toBeHidden();
     await account.tap();
@@ -27,6 +28,7 @@ test("everything can be reached by touch on a phone", async ({ page }) => {
     await item.tap();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(page.getByRole("menu")).toBeHidden();
+    await expect(account).toHaveAttribute("aria-current", "true");
   }
 
   await account.tap();

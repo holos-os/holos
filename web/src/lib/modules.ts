@@ -10,7 +10,7 @@ export interface Module {
   available: boolean;
 }
 
-/** The modules that the navigation and the dashboard link to, in order. */
+/** What the navigation, the account menu and the dashboard link to, in order. */
 export const modules = {
   people: { to: "/people", label: "People", icon: Users, available: false },
   calendar: { to: "/calendar", label: "Calendar", icon: CalendarDays, available: false },

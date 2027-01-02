@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useMatchRoute } from "@tanstack/react-router";
 import { LogOut, Moon, Sun } from "lucide-react";
 
 import { navItemStyles } from "@/components/shell/navigation";
@@ -27,12 +27,18 @@ export function UserMenu({ viewer, isAdmin }: { viewer: Viewer; isAdmin: boolean
   const { theme, setTheme } = useSetTheme();
   const signOut = useSignOut();
   const { name, detail } = describeUser(viewer.user);
+  const matchRoute = useMatchRoute();
+  // The sidebar and the rail have room for Admin.
+  const links = [modules.settings, ...(isAdmin && isPhone ? [modules.admin] : [])];
+  const isCurrent = links.some(({ to }) => matchRoute({ to, fuzzy: true }));
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        aria-current={isCurrent || undefined}
         className={cn(
           navItemStyles,
+          "lg:not-aria-[current]:text-foreground",
           "data-popup-open:text-foreground md:data-popup-open:bg-accent",
         )}
       >
@@ -46,7 +52,7 @@ export function UserMenu({ viewer, isAdmin }: { viewer: Viewer; isAdmin: boolean
         <span aria-hidden className="lg:hidden">
           Account
         </span>
-        <span className="min-w-0 truncate text-foreground max-lg:sr-only">{name}</span>
+        <span className="min-w-0 truncate max-lg:sr-only">{name}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align={isPhone ? "end" : "start"}>
         <div className="px-2 py-1.5">
@@ -54,19 +60,13 @@ export function UserMenu({ viewer, isAdmin }: { viewer: Viewer; isAdmin: boolean
           {detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
         </div>
         <DropdownMenuSeparator />
-        {isPhone && (
-          <>
-            {[modules.settings, ...(isAdmin ? [modules.admin] : [])].map(
-              ({ to, label, icon: Icon }) => (
-                <DropdownMenuLinkItem key={to} render={<Link to={to} />}>
-                  <Icon aria-hidden className="text-muted-foreground" />
-                  {label}
-                </DropdownMenuLinkItem>
-              ),
-            )}
-            <DropdownMenuSeparator />
-          </>
-        )}
+        {links.map(({ to, label, icon: Icon }) => (
+          <DropdownMenuLinkItem key={to} render={<Link to={to} />}>
+            <Icon aria-hidden className="text-muted-foreground" />
+            {label}
+          </DropdownMenuLinkItem>
+        ))}
+        <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuLabel>Theme</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>

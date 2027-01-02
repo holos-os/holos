@@ -69,8 +69,8 @@ export function Dashboard() {
 
 function ModuleLinks() {
   const showAdmin = isAdmin(useAppState());
-  const { people, calendar, settings, admin } = modules;
-  const links = [people, calendar, settings, ...(showAdmin ? [admin] : [])];
+  const { people, calendar, admin } = modules;
+  const links = [people, calendar, ...(showAdmin ? [admin] : [])];
   return (
     <section aria-labelledby="modules-heading">
       <h2 id="modules-heading" className="pb-2 font-medium">

@@ -155,12 +155,33 @@ describe("navigation", () => {
     expect(screen.getByText("People is not available yet")).toBeTruthy();
   });
 
+  test("leads to the settings from the account menu only", async () => {
+    renderApp("/", ({ service }) => {
+      service(AppService, { getAppState: () => appStates.admin });
+      service(DashboardService, { getDashboard: () => ({ today: "2027-07-02" }) });
+    });
+    const account = await screen.findByRole("button", { name: /Account menu/ });
+    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+    expect(account.getAttribute("aria-current")).toBeNull();
+
+    await userEvent.click(account);
+    // The sidebar has it.
+    expect(screen.queryByRole("menuitem", { name: "Admin" })).toBeNull();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Settings" }));
+    const heading = await screen.findByRole("heading", { name: "Settings" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(document.title).toBe("Settings · Holos");
+    expect(account.getAttribute("aria-current")).toBe("true");
+    const navigation = screen.getByRole("navigation", { name: "Main" });
+    expect(navigation.querySelector("[aria-current]")).toBeNull();
+  });
+
   test("Admin does not exist for other users", async () => {
     renderApp("/admin", ({ service }) => {
       service(AppService, { getAppState: () => appStates.user });
     });
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Settings" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "People" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
   });
 });

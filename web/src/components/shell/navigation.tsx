@@ -35,9 +35,8 @@ export function Navigation({ viewer, isAdmin }: { viewer: Viewer; isAdmin: boole
           <NavItem to="/" label="Dashboard" icon={LayoutDashboard} />
           <NavItem {...modules.people} />
           <NavItem {...modules.calendar} />
-          {/* On phones, these two are in the user menu. */}
-          <NavItem {...modules.settings} className="hidden md:mt-auto md:block" />
-          {isAdmin && <NavItem {...modules.admin} className="hidden md:block" />}
+          {/* On phones, this is in the user menu, where the settings are at every size. */}
+          {isAdmin && <NavItem {...modules.admin} className="hidden md:mt-auto md:block" />}
         </ul>
       </nav>
 
@@ -58,6 +57,7 @@ export const navItemStyles = cn(
   // The sidebar: a row.
   "lg:min-h-control lg:flex-row lg:justify-start lg:gap-2.5 lg:px-2 lg:text-sm lg:[&_svg]:size-4",
   "hover:text-foreground md:hover:bg-accent",
+  "aria-[current]:font-medium aria-[current]:text-primary-text md:aria-[current]:bg-primary-soft",
 );
 
 interface NavItemProps extends Pick<Module, "label"> {
@@ -69,14 +69,7 @@ interface NavItemProps extends Pick<Module, "label"> {
 function NavItem({ to, label, icon: Icon, className }: NavItemProps) {
   return (
     <li className={cn("flex-1 md:flex-none", className)}>
-      <Link
-        to={to}
-        activeOptions={{ exact: to === "/" }}
-        className={cn(
-          navItemStyles,
-          "aria-[current=page]:font-medium aria-[current=page]:text-primary-text md:aria-[current=page]:bg-primary-soft",
-        )}
-      >
+      <Link to={to} activeOptions={{ exact: to === "/" }} className={navItemStyles}>
         <Icon aria-hidden />
         {label}
       </Link>
