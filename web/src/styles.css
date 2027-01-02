@@ -84,6 +84,8 @@
   --control: 2rem;
   /* Space that the phone navigation covers at the bottom of the screen. */
   --nav-inset: 0px;
+  /* Space above the box of a page outside the app shell. */
+  --entry-top: min(14dvh, 12rem);
 }
 
 @media (pointer: coarse) {
@@ -95,6 +97,25 @@
 @media (width < 48rem) {
   :root:has([data-app-shell]) {
     --nav-inset: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+  }
+}
+
+/*
+ * The box of a page outside the app shell is alone on the screen, so a large one
+ * scales it further than the html rules below scale the app. The top is where the
+ * tallest box, of about 40rem, is centred. All share it, so that it stays in place
+ * from one step of setup to the next.
+ */
+@media (width >= 160rem) and (height >= 75rem) {
+  :root:has([data-entry]) {
+    --entry-top: calc(50dvh - 20rem);
+    font-size: 137.5%;
+  }
+}
+
+@media (width >= 200rem) and (height >= 110rem) {
+  :root:has([data-entry]) {
+    font-size: 165%;
   }
 }
 
