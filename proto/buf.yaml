@@ -1,0 +1,13 @@
+version: v2
+modules:
+  - path: .
+deps:
+  - buf.build/bufbuild/protovalidate
+lint:
+  use:
+    - STANDARD
+    - COMMENT_RPC
+    - COMMENT_SERVICE
+breaking:
+  use:
+    - WIRE_JSON

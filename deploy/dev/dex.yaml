@@ -1,0 +1,34 @@
+# The identity provider for local development and the end-to-end tests. Both
+# passwords are "password". Dex fills in the URLs, which compose.yaml sets.
+issuer: "{{ .Env.ISSUER_URL }}"
+
+storage:
+  type: memory
+
+web:
+  http: 0.0.0.0:5556
+
+oauth2:
+  skipApprovalScreen: true
+
+staticClients:
+  - id: holos
+    secret: holos-dev-only
+    name: Holos
+    redirectURIs:
+      - "{{ .Env.HOLOS_URL }}/auth/callback"
+
+enablePasswordDB: true
+staticPasswords:
+  # Sign in as the owner first, so that this becomes the registered user.
+  - email: owner@example.com
+    hash: "$2a$10$UTJH9xyZUOgbpfAD7/a7MuRrvL5ngTUJXecbhdIvENyvjyTTa8YS."
+    username: owner
+    name: Olive Owner
+    userID: 00000000-0000-4000-8000-000000000001
+  # Never registered. Signing in as the stranger must be refused.
+  - email: stranger@example.com
+    hash: "$2a$10$UTJH9xyZUOgbpfAD7/a7MuRrvL5ngTUJXecbhdIvENyvjyTTa8YS."
+    username: stranger
+    name: Sam Stranger
+    userID: 00000000-0000-4000-8000-000000000002

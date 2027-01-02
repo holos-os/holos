@@ -1,0 +1,53 @@
+version: "2"
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - depguard
+    - errorlint
+    - gosec
+    - nilerr
+    - noctx
+    - unconvert
+    - unparam
+  settings:
+    depguard:
+      rules:
+        domain:
+          files: ["**/internal/domain/**"]
+          deny:
+            - pkg: github.com/holos-os/holos/backend/internal/transport
+              desc: domain code must not know how it is called
+            - pkg: github.com/holos-os/holos/backend/internal/pgdb
+              desc: define an interface in the domain package and implement it in pgdb
+            - pkg: github.com/holos-os/holos/backend/gen
+              desc: translate generated messages in internal/transport
+            - pkg: connectrpc.com
+              desc: return errors from internal/domain/fault
+            - pkg: github.com/jackc/pgx
+              desc: database access belongs in internal/pgdb
+        transport:
+          files: ["**/internal/transport/**"]
+          deny:
+            - pkg: github.com/holos-os/holos/backend/internal/pgdb
+              desc: go through a domain service
+        wiring:
+          files: ["**/internal/**", "!**/internal/app/**"]
+          deny:
+            - pkg: go.uber.org/fx
+              desc: wire dependencies together in internal/app
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters: [gosec, noctx, unparam]
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes: [github.com/holos-os/holos]
+  exclusions:
+    paths: [gen, internal/pgdb/dbgen]

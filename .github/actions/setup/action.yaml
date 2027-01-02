@@ -1,0 +1,38 @@
+name: Set up the toolchain
+description: Installs Go, pnpm and Task in the versions that the repository pins
+
+inputs:
+  cache:
+    description: Whether to restore and save dependencies and build output
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+      with:
+        version: 3.55.0
+
+    # pnpm installs Node.js itself, in the version that web/package.json names.
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: web/package.json
+        cache: ${{ inputs.cache }}
+        cache_dependency_path: web/pnpm-lock.yaml
+
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: backend/go.mod
+        # Its cache has one key for all jobs, so the first job to finish would
+        # decide what the others find. The step below has one for each job.
+        cache: false
+
+    - if: inputs.cache == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/go/pkg/mod
+          ~/.cache/go-build
+          ~/.cache/golangci-lint
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('backend/go.mod', 'backend/**/*.sum', '.github/tools.sum') }}
+        restore-keys: go-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-

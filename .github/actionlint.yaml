@@ -1,0 +1,10 @@
+self-hosted-runner:
+  labels:
+    - blacksmith-*
+
+paths:
+  "**/release.yaml":
+    ignore:
+      # GitHub supports it, but actionlint does not know it yet:
+      # https://github.com/rhysd/actionlint/issues/657
+      - unexpected key "queue" for "concurrency" section

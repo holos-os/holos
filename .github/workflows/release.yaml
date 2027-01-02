@@ -1,0 +1,59 @@
+name: Release
+
+# GitHub sends "published" for every release, and "released" for a full release
+# as well as for a pre-release that becomes one. "prereleased" is no use because
+# it leaves out pre-releases that were drafts before.
+on:
+  release:
+    types: [published, released]
+
+# One release at a time, because each one looks at the others to decide which
+# tags to move. Releases that are published together wait for their turn.
+concurrency:
+  group: release
+  queue: max
+
+permissions: {}
+
+jobs:
+  image:
+    # Publishing a full release sends both events, and this ignores the first.
+    if: github.event.action == 'released' || github.event.release.prerelease
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # This asks GitHub for the current state instead of using the event, so
+      # that running an old workflow again cannot move a tag backwards.
+      - name: Check the release tag and choose the image tags
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          prerelease=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease)
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select((.draft or .prerelease) | not) | .tag_name')
+          tags=$(.github/scripts/image-tags.sh "$TAG" "$(git rev-parse HEAD)" "$prerelease" <<<"$releases")
+          echo "Publishing $tags"
+          echo "version=${TAG#v}" >>"$GITHUB_OUTPUT"
+          echo "tags=$tags" >>"$GITHUB_OUTPUT"
+
+      # Nothing is restored from a cache, so that a release contains only what
+      # was built for it.
+      - uses: ./.github/actions/setup
+        with:
+          cache: "false"
+
+      - run: task image:publish
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          TAGS: ${{ steps.release.outputs.tags }}
+          # ko signs in to ghcr.io with this.
+          GITHUB_TOKEN: ${{ github.token }}

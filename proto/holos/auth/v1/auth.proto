@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package holos.auth.v1;
+
+import "holos/authz/v1/authz.proto";
+
+// AuthService ends sessions. Signing in is a browser redirect flow under /auth
+// and is not an RPC.
+service AuthService {
+  // Logout deletes the session in the caller's cookie, if there is one, and
+  // clears the cookie. It is public so that an expired session can still be
+  // cleared.
+  rpc Logout(LogoutRequest) returns (LogoutResponse) {
+    option (holos.authz.v1.rule) = {public: true};
+  }
+}
+
+message LogoutRequest {}
+
+message LogoutResponse {}

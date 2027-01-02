@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules/
+/web/dist/
+/backend/tmp/
+/build/
+/backend/internal/transport/web/dist/*
+!/backend/internal/transport/web/dist/.gitkeep
+
+# Task's checksums
+.task/
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+
+# Playwright
+/web/test-results/
+/web/playwright-report/
+
+.DS_Store
+.idea/
+.vscode/

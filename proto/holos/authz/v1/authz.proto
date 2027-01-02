@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package holos.authz.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/descriptor.proto";
+
+// Permission names one thing a caller may be allowed to do. Every value must
+// have a counterpart in backend/internal/domain/authz.
+enum Permission {
+  PERMISSION_UNSPECIFIED = 0;
+  // Change the caller's own preferences.
+  PERMISSION_PREFERENCES_WRITE = 1;
+  // Read the caller's own dashboard.
+  PERMISSION_DASHBOARD_READ = 2;
+  // Work through the initial setup of the instance.
+  PERMISSION_SETUP_MANAGE = 3;
+}
+
+// MethodRule states who may call an RPC.
+message MethodRule {
+  oneof rule {
+    option (buf.validate.oneof).required = true;
+    // Anyone may call it, signed in or not.
+    bool public = 1 [(buf.validate.field).bool.const = true];
+    // The caller must be signed in and hold this permission.
+    Permission permission = 2 [(buf.validate.field).enum = {
+      defined_only: true
+      not_in: [0]
+    }];
+  }
+}
+
+extend google.protobuf.MethodOptions {
+  // Every RPC must set this. The server refuses calls to methods without it.
+  MethodRule rule = 50100;
+}

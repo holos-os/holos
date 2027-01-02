@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package holos.dashboard.v1;
+
+import "google/protobuf/timestamp.proto";
+import "holos/authz/v1/authz.proto";
+
+// DashboardService serves the page shown after signing in.
+service DashboardService {
+  // GetDashboard returns the caller's day, as it is in their time zone.
+  rpc GetDashboard(GetDashboardRequest) returns (GetDashboardResponse) {
+    option (holos.authz.v1.rule) = {permission: PERMISSION_DASHBOARD_READ};
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetDashboardRequest {}
+
+message GetDashboardResponse {
+  // ISO 8601 calendar date, such as "2027-12-31".
+  string today = 1;
+  // Everything that touches today: all-day events and birthdays first, then
+  // timed events by start.
+  repeated Event events = 2;
+}
+
+enum EventKind {
+  EVENT_KIND_UNSPECIFIED = 0;
+  EVENT_KIND_EVENT = 1;
+  EVENT_KIND_BIRTHDAY = 2;
+}
+
+message Event {
+  // Unique within one response.
+  string id = 1;
+  EventKind kind = 2;
+  string title = 3;
+  // #RRGGBB, lower case. Empty means the user's accent colour.
+  string color = 4;
+  // Empty if there is none.
+  string location = 5;
+  oneof schedule {
+    AllDay all_day = 6;
+    Timed timed = 7;
+  }
+}
+
+// AllDay events belong to calendar dates and never shift with the time zone.
+message AllDay {
+  // ISO 8601 calendar date.
+  string start_date = 1;
+  // ISO 8601 calendar date, inclusive.
+  string end_date = 2;
+}
+
+message Timed {
+  google.protobuf.Timestamp start = 1;
+  google.protobuf.Timestamp end = 2;
+}

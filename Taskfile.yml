@@ -1,0 +1,305 @@
+version: "3"
+
+output: prefixed
+
+vars:
+  # Each Go tool is pinned in a modfile. golangci-lint and actionlint have their
+  # own so that their dependencies cannot change the others, or the reverse. Run
+  # these from backend/.
+  TOOL: go tool -modfile=tools/tools.mod
+  GOLANGCI_LINT: go tool -modfile=tools/golangci-lint.mod golangci-lint
+  ACTIONLINT: go tool -modfile=../.github/tools.mod actionlint
+  COMPOSE: docker compose -f deploy/dev/compose.yaml
+  COMPOSE_E2E: "{{.COMPOSE}} -f deploy/e2e/compose.yaml"
+  IMAGE: ghcr.io/holos-os/holos
+  # Protos must stay compatible with this branch.
+  BREAKING_REF: '{{.BREAKING_REF | default "origin/dev"}}'
+
+tasks:
+  default:
+    silent: true
+    cmds: [task --list]
+
+  setup:
+    desc: Install dependencies and build the pinned tools
+    deps: [web:install]
+    dir: backend
+    cmds:
+      - go mod download
+      - "{{.TOOL}} buf --version"
+      - "{{.TOOL}} sqlc version"
+      - "{{.GOLANGCI_LINT}} version"
+
+  web:install:
+    internal: true
+    dir: web
+    run: once
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  # Code generation
+
+  gen:
+    desc: Regenerate code from protos, SQL and routes
+    deps: [gen:proto, gen:sql, gen:routes]
+
+  gen:proto:
+    deps: [web:install]
+    dir: backend
+    cmds:
+      - "{{.TOOL}} buf format -w ../proto"
+      - "{{.TOOL}} buf generate ../proto --template ../proto/buf.gen.yaml"
+
+  gen:sql:
+    dir: backend
+    cmds:
+      - "{{.TOOL}} sqlc generate"
+
+  gen:routes:
+    deps: [web:install]
+    dir: web
+    cmds:
+      - pnpm routes
+
+  # Checks
+
+  check:
+    desc: Run every fast check. This is the pass/fail for a change
+    deps:
+      - check:gen:proto
+      - check:gen:sql
+      - check:proto
+      - check:go:lint
+      - check:go:test
+      - check:web
+      - check:workflows
+
+  check:gen:proto:
+    internal: true
+    deps: [web:install]
+    dir: backend
+    silent: true
+    cmds:
+      - |
+        set -e
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        {{.TOOL}} buf generate ../proto --template ../proto/buf.gen.yaml -o "$tmp/backend"
+        diff -r "$tmp/backend/gen" gen && diff -r "$tmp/web/src/gen" ../web/src/gen || {
+          echo "Generated protobuf code is stale. Run: task gen" >&2
+          exit 1
+        }
+
+  check:gen:sql:
+    internal: true
+    dir: backend
+    cmds:
+      - '{{.TOOL}} sqlc diff || { echo "Generated SQL code is stale. Run: task gen" >&2; exit 1; }'
+
+  check:proto:
+    internal: true
+    dir: backend
+    silent: true
+    cmds:
+      - "{{.TOOL}} buf lint ../proto"
+      - "{{.TOOL}} buf format --diff --exit-code ../proto"
+      # git archive works in worktrees and needs no second clone. It runs from
+      # the root because it only looks below the current directory.
+      - |
+        set -e
+        if ! git rev-parse --quiet --verify "{{.BREAKING_REF}}^{commit}" >/dev/null; then
+          echo "{{.BREAKING_REF}} is missing. Run: git fetch origin dev" >&2
+          exit 1
+        fi
+        if ! git cat-file -e "{{.BREAKING_REF}}:proto/buf.yaml" 2>/dev/null; then
+          echo "{{.BREAKING_REF}} has no protos yet, so nothing can break"
+          exit 0
+        fi
+        set -o pipefail
+        git -C .. archive --format=tar "{{.BREAKING_REF}}:proto" |
+          {{.TOOL}} buf breaking ../proto --against "-#format=tar"
+
+  check:go:lint:
+    internal: true
+    dir: backend
+    cmds:
+      - "{{.GOLANGCI_LINT}} run ./..."
+
+  check:go:test:
+    internal: true
+    dir: backend
+    cmds:
+      - go test ./...
+
+  # The steps run one after another because typecheck and lint need the route
+  # tree that the first step checks.
+  check:web:
+    internal: true
+    deps: [web:install]
+    dir: web
+    silent: true
+    cmds:
+      - |
+        set -e
+        before=$(mktemp)
+        trap 'rm -f "$before"' EXIT
+        cp src/routeTree.gen.ts "$before"
+        pnpm routes
+        diff "$before" src/routeTree.gen.ts || {
+          echo "The route tree was stale and has been regenerated. Commit it." >&2
+          exit 1
+        }
+      - pnpm typecheck
+      - pnpm lint
+      - pnpm test
+      - pnpm build
+
+  # ShellCheck and pyflakes are off because actionlint only uses them where they
+  # happen to be installed, and the result must be the same everywhere.
+  check:workflows:
+    internal: true
+    dir: backend
+    cmds:
+      - "{{.ACTIONLINT}} -shellcheck= -pyflakes="
+      - ../.github/scripts/image-tags_test.sh
+
+  # Running
+
+  dev:
+    desc: Run everything with hot reload at http://localhost:5173
+    deps: [dev:server, dev:web]
+
+  dev:services:
+    desc: Start only PostgreSQL, Garage and Dex
+    run: once
+    cmds:
+      - "{{.COMPOSE}} up --detach --wait"
+
+  dev:down:
+    desc: Stop PostgreSQL, Garage and Dex but keep their data
+    cmds:
+      - "{{.COMPOSE}} down"
+
+  dev:server:
+    internal: true
+    prefix: server
+    deps: [dev:services]
+    dir: backend
+    dotenv: [../deploy/dev/holos.env]
+    cmds:
+      - "{{.TOOL}} air"
+
+  dev:web:
+    internal: true
+    prefix: web
+    deps: [web:install]
+    dir: web
+    cmds:
+      - pnpm dev
+
+  db:reset:
+    desc: Recreate the local development database. Restart `task dev` afterwards
+    deps: [dev:services]
+    cmds:
+      - >-
+        {{.COMPOSE}} exec --no-TTY postgres psql --username=holos --dbname=postgres --quiet
+        --command='DROP DATABASE IF EXISTS holos WITH (FORCE)'
+        --command='CREATE DATABASE holos'
+
+  # Building
+
+  build:
+    desc: Build the server with the web app inside it, at build/holos
+    deps: [build:web]
+    dir: backend
+    vars: &build-vars
+      PKG: github.com/holos-os/holos/backend/internal/buildinfo
+      VERSION: '{{.VERSION | default "dev"}}'
+      COMMIT:
+        sh: git rev-parse HEAD
+      DATE:
+        sh: date -u +%Y-%m-%dT%H:%M:%SZ
+      LDFLAGS: -s -w -X {{.PKG}}.Version={{.VERSION}} -X {{.PKG}}.Commit={{.COMMIT}} -X {{.PKG}}.Date={{.DATE}}
+    env:
+      CGO_ENABLED: "0"
+    cmds:
+      - go build -trimpath -ldflags="{{.LDFLAGS}}" -o ../build/holos ./cmd/holos
+
+  build:web:
+    desc: Build the web app and put it where the server embeds it
+    deps: [web:install]
+    vars:
+      EMBED: backend/internal/transport/web/dist
+    cmds:
+      - cd web && pnpm build
+      - find {{.EMBED}} -mindepth 1 -not -name .gitkeep -delete
+      - cp -R web/dist/. {{.EMBED}}/
+
+  # The container image. .ko.yaml holds the settings that never vary.
+
+  image:
+    desc: Build the container image and load it into Docker as {{.IMAGE}}:dev
+    cmds:
+      - task: image:ko
+        vars:
+          ARGS: --push=false --tarball=../build/image.tar --platform=linux/$(go env GOARCH) --tags=dev
+      - docker load --input build/image.tar
+
+  image:check:
+    desc: Build the container image for every platform without publishing it
+    cmds:
+      - task: image:ko
+        vars:
+          ARGS: --push=false
+
+  image:publish:
+    desc: Publish the container image. Only the release workflow runs this
+    requires:
+      vars: [VERSION, TAGS]
+    cmds:
+      - task: image:ko
+        vars:
+          VERSION: "{{.VERSION}}"
+          ARGS: --tags={{.TAGS}}
+
+  image:ko:
+    internal: true
+    deps: [build:web]
+    dir: backend
+    vars: *build-vars
+    env:
+      KO_CONFIG_PATH: ../.ko.yaml
+      KO_DOCKER_REPO: "{{.IMAGE}}"
+      GO_LDFLAGS: "{{.LDFLAGS}}"
+      # The creation time of the image.
+      SOURCE_DATE_EPOCH:
+        sh: date +%s
+    cmds:
+      - mkdir -p ../build
+      - >-
+        {{.TOOL}} ko build ./cmd/holos --bare {{.ARGS}}
+        --image-label=org.opencontainers.image.source=https://github.com/holos-os/holos
+        --image-label=org.opencontainers.image.version={{.VERSION}}
+        --image-label=org.opencontainers.image.revision={{.COMMIT}}
+        --image-label=org.opencontainers.image.licenses=MIT
+
+  # End-to-end tests
+
+  e2e:
+    desc: Run the end-to-end tests against the built server. Playwright gets what follows --
+    deps: [build, e2e:browser]
+    # Playwright's reports and its debugger need the terminal.
+    interactive: true
+    cmds:
+      # Job control keeps a second Ctrl-C away from the cleanup.
+      - defer: sh -c 'trap "" INT; set -m 2>/dev/null; {{.COMPOSE_E2E}} down --volumes & wait'
+      # New containers, in case the last run was killed before it could clean up.
+      - "{{.COMPOSE_E2E}} up --detach --wait --force-recreate"
+      - cd web && pnpm exec playwright test {{.CLI_ARGS}}
+
+  e2e:browser:
+    internal: true
+    deps: [web:install]
+    dir: web
+    cmds:
+      - pnpm exec playwright install chromium
