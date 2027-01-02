@@ -155,6 +155,53 @@ describe("navigation", () => {
     expect(screen.getByText("People is not available yet")).toBeTruthy();
   });
 
+  test("switches between the pages of a section and stays on the tab", async () => {
+    const { router } = renderApp("/calendar", ({ service }) => {
+      service(AppService, { getAppState: () => appStates.admin });
+    });
+    const module = await screen.findByRole("link", { name: "People" });
+    await userEvent.click(module);
+    const heading = await screen.findByRole("heading", { name: "People" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    const tabs = within(screen.getByRole("navigation", { name: "People" }));
+    const people = tabs.getByRole("link", { name: "All people", current: "page" });
+    const tags = tabs.getByRole("link", { name: "Tags", current: false });
+    expect(document.title).toBe("People · Holos");
+
+    await userEvent.click(tags);
+    expect(await screen.findByText("Tags is not available yet")).toBeTruthy();
+    await waitFor(() => expect(router.state.status).toBe("idle"));
+    expect(router.state.location.pathname).toBe("/people/tags");
+    expect(document.title).toBe("Tags · Holos");
+    expect(tags.getAttribute("aria-current")).toBe("page");
+    expect(people.getAttribute("aria-current")).toBeNull();
+    expect(module.getAttribute("aria-current")).toBe("page");
+    expect(document.activeElement).toBe(tags);
+    expect(screen.getByRole("heading", { level: 1 })).toBe(heading);
+  });
+
+  test("keeps the focus on a tab after opening its section directly", async () => {
+    renderApp("/people/tags", ({ service }) => {
+      service(AppService, { getAppState: () => appStates.admin });
+    });
+    expect(await screen.findByText("Tags is not available yet")).toBeTruthy();
+    expect(document.title).toBe("Tags · Holos");
+    const people = screen.getByRole("link", { name: "All people" });
+    await userEvent.click(people);
+    expect(await screen.findByText("People is not available yet")).toBeTruthy();
+    await waitFor(() => expect(people.getAttribute("aria-current")).toBe("page"));
+    expect(document.activeElement).toBe(people);
+  });
+
+  test("an unknown address below a section is not part of it", async () => {
+    renderApp("/people/nowhere", ({ service }) => {
+      service(AppService, { getAppState: () => appStates.admin });
+    });
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Main" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "People" })).toBeNull();
+  });
+
   test("leads to the settings from the account menu only", async () => {
     renderApp("/", ({ service }) => {
       service(AppService, { getAppState: () => appStates.admin });

@@ -18,6 +18,8 @@ import { Route as AppAdminRouteImport } from "./routes/_app/admin";
 import { Route as AppCalendarRouteImport } from "./routes/_app/calendar";
 import { Route as AppPeopleRouteImport } from "./routes/_app/people";
 import { Route as AppSettingsRouteImport } from "./routes/_app/settings";
+import { Route as AppPeopleIndexRouteImport } from "./routes/_app/people/index";
+import { Route as AppPeopleTagsRouteImport } from "./routes/_app/people/tags";
 
 const AppRoute = AppRouteImport.update({
   id: "/_app",
@@ -63,6 +65,16 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: "/settings",
   getParentRoute: () => AppRoute,
 } as any);
+const AppPeopleIndexRoute = AppPeopleIndexRouteImport.update({
+  id: "/",
+  path: "/",
+  getParentRoute: () => AppPeopleRoute,
+} as any);
+const AppPeopleTagsRoute = AppPeopleTagsRouteImport.update({
+  id: "/tags",
+  path: "/tags",
+  getParentRoute: () => AppPeopleRoute,
+} as any);
 
 export interface FileRoutesByFullPath {
   "/": typeof AppIndexRoute;
@@ -71,8 +83,10 @@ export interface FileRoutesByFullPath {
   "/$": typeof AppSplatRoute;
   "/admin": typeof AppAdminRoute;
   "/calendar": typeof AppCalendarRoute;
-  "/people": typeof AppPeopleRoute;
+  "/people": typeof AppPeopleRouteWithChildren;
   "/settings": typeof AppSettingsRoute;
+  "/people/tags": typeof AppPeopleTagsRoute;
+  "/people/": typeof AppPeopleIndexRoute;
 }
 export interface FileRoutesByTo {
   "/login": typeof LoginRoute;
@@ -80,9 +94,10 @@ export interface FileRoutesByTo {
   "/$": typeof AppSplatRoute;
   "/admin": typeof AppAdminRoute;
   "/calendar": typeof AppCalendarRoute;
-  "/people": typeof AppPeopleRoute;
   "/settings": typeof AppSettingsRoute;
   "/": typeof AppIndexRoute;
+  "/people/tags": typeof AppPeopleTagsRoute;
+  "/people": typeof AppPeopleIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -92,9 +107,11 @@ export interface FileRoutesById {
   "/_app/$": typeof AppSplatRoute;
   "/_app/admin": typeof AppAdminRoute;
   "/_app/calendar": typeof AppCalendarRoute;
-  "/_app/people": typeof AppPeopleRoute;
+  "/_app/people": typeof AppPeopleRouteWithChildren;
   "/_app/settings": typeof AppSettingsRoute;
   "/_app/": typeof AppIndexRoute;
+  "/_app/people/tags": typeof AppPeopleTagsRoute;
+  "/_app/people/": typeof AppPeopleIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
@@ -106,7 +123,9 @@ export interface FileRouteTypes {
     | "/admin"
     | "/calendar"
     | "/people"
-    | "/settings";
+    | "/settings"
+    | "/people/tags"
+    | "/people/";
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/login"
@@ -114,9 +133,10 @@ export interface FileRouteTypes {
     | "/$"
     | "/admin"
     | "/calendar"
-    | "/people"
     | "/settings"
-    | "/";
+    | "/"
+    | "/people/tags"
+    | "/people";
   id:
     | "__root__"
     | "/_app"
@@ -127,7 +147,9 @@ export interface FileRouteTypes {
     | "/_app/calendar"
     | "/_app/people"
     | "/_app/settings"
-    | "/_app/";
+    | "/_app/"
+    | "/_app/people/tags"
+    | "/_app/people/";
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -201,14 +223,42 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AppSettingsRouteImport;
       parentRoute: typeof AppRoute;
     };
+    "/_app/people/": {
+      id: "/_app/people/";
+      path: "/";
+      fullPath: "/people/";
+      preLoaderRoute: typeof AppPeopleIndexRouteImport;
+      parentRoute: typeof AppPeopleRoute;
+    };
+    "/_app/people/tags": {
+      id: "/_app/people/tags";
+      path: "/tags";
+      fullPath: "/people/tags";
+      preLoaderRoute: typeof AppPeopleTagsRouteImport;
+      parentRoute: typeof AppPeopleRoute;
+    };
   }
 }
+
+interface AppPeopleRouteChildren {
+  AppPeopleTagsRoute: typeof AppPeopleTagsRoute;
+  AppPeopleIndexRoute: typeof AppPeopleIndexRoute;
+}
+
+const AppPeopleRouteChildren: AppPeopleRouteChildren = {
+  AppPeopleTagsRoute: AppPeopleTagsRoute,
+  AppPeopleIndexRoute: AppPeopleIndexRoute,
+};
+
+const AppPeopleRouteWithChildren = AppPeopleRoute._addFileChildren(
+  AppPeopleRouteChildren,
+);
 
 interface AppRouteChildren {
   AppSplatRoute: typeof AppSplatRoute;
   AppAdminRoute: typeof AppAdminRoute;
   AppCalendarRoute: typeof AppCalendarRoute;
-  AppPeopleRoute: typeof AppPeopleRoute;
+  AppPeopleRoute: typeof AppPeopleRouteWithChildren;
   AppSettingsRoute: typeof AppSettingsRoute;
   AppIndexRoute: typeof AppIndexRoute;
 }
@@ -217,7 +267,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSplatRoute: AppSplatRoute,
   AppAdminRoute: AppAdminRoute,
   AppCalendarRoute: AppCalendarRoute,
-  AppPeopleRoute: AppPeopleRoute,
+  AppPeopleRoute: AppPeopleRouteWithChildren,
   AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
 };

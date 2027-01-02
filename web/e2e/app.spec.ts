@@ -41,6 +41,19 @@ test("every module can be reached, and every page reloaded", async ({ page }) =>
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "Admin" })).toBeVisible();
+
+  await navigation.getByRole("link", { name: "People" }).click();
+  const tabs = page.getByRole("navigation", { name: "People" });
+  const tags = tabs.getByRole("link", { name: "Tags" });
+  await tags.click();
+  await expect(page).toHaveTitle("Tags · Holos");
+  await expect(tags).toBeFocused();
+  await page.reload();
+  await expect(page).toHaveURL("/people/tags");
+  await expect(tags).toHaveAttribute("aria-current", "page");
+  await page.goBack();
+  await expect(page).toHaveTitle("People · Holos");
+  await expect(tabs.locator("[aria-current]")).toHaveText("All people");
 });
 
 test("the accent colour and the theme last until signing out", async ({ page }) => {

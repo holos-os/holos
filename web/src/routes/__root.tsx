@@ -70,14 +70,18 @@ function useRedirects() {
   }, [setupState, userId, router, client]);
 }
 
-/** Moves focus to the heading of a new page, which screen readers then announce. */
+/**
+ * Moves focus to the heading of a new page, which screen readers then announce. The
+ * pages of a section share one heading, so focus stays on the tab between them.
+ */
 function useHeadingFocus() {
   const router = useRouter();
-  useEffect(
-    () =>
-      router.subscribe("onRendered", ({ fromLocation, pathChanged }) => {
-        if (fromLocation && pathChanged) document.querySelector("h1")?.focus();
-      }),
-    [router],
-  );
+  useEffect(() => {
+    let last: Element | null = null;
+    return router.subscribe("onRendered", ({ fromLocation, pathChanged }) => {
+      const heading = document.querySelector("h1");
+      if (fromLocation && pathChanged && heading !== last) heading?.focus();
+      last = heading;
+    });
+  }, [router]);
 }

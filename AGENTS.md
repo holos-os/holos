@@ -119,6 +119,7 @@ Queries take the current time as an argument, so that tests can choose it. Domai
 - Call RPCs with the hooks from `@connectrpc/connect-query` and the generated service descriptors.
 - Add a component with `pnpm exec shadcn add <name>`, then make it use the tokens and controls below.
 - Pages that need a session live in `web/src/routes/_app/` and render a `Page`, which sets the heading, width and browser title. Navigating moves focus to its `h1`.
+- To give a module sub-pages, render a `Section` with their tabs in its route and put the pages in a folder beside it, as `people.tsx` does. Each still renders a `Page`, which then only sets the browser title.
 - List a new module in `web/src/lib/modules.ts`, and set `available` once it works.
 - Put what an RPC returned into the app state with `useUpdateAppState`, and await it. The theme, the accent, redirects and the end of a session all follow from it.
 - To show a change before it is saved, read it from the pending mutation, as `useAppearance` does. The app state holds only what the server has accepted, so a failure needs no undoing.

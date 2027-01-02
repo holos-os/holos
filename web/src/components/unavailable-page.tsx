@@ -5,8 +5,13 @@ import { EmptyState } from "@/components/states";
 import { buttonVariants } from "@/components/ui/button";
 import type { Module } from "@/lib/modules";
 
-/** Stands in for a module that Holos does not have yet. */
-export function UnavailablePage({ module, hint }: { module: Module; hint?: string }) {
+interface UnavailablePageProps {
+  module: Pick<Module, "label" | "icon">;
+  hint?: string;
+}
+
+/** Stands in for a module, or a page of one, that Holos does not have yet. */
+export function UnavailablePage({ module, hint }: UnavailablePageProps) {
   return (
     <Page title={module.label}>
       <EmptyState

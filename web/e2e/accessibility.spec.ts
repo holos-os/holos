@@ -12,7 +12,7 @@ for (const theme of ["light", "dark"] as const) {
     await saveTheme(page, theme);
     // The theme is the user's from here on, whatever the system prefers.
     await page.emulateMedia({ colorScheme: theme === "light" ? "dark" : "light" });
-    for (const path of ["/people", "/settings", "/nowhere", "/"]) {
+    for (const path of ["/people", "/people/tags", "/settings", "/nowhere", "/"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectTheme(page, theme);
