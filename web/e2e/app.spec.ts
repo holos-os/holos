@@ -36,7 +36,7 @@ test("every module can be reached, and every page reloaded", async ({ page }) =>
 
 test("the accent colour and the theme last until signing out", async ({ page }) => {
   const purple = "rgb(124, 58, 237)";
-  const green = "rgb(21, 128, 61)";
+  const orange = "rgb(194, 65, 12)";
   await page.goto("/");
   const link = page.getByRole("link", { name: "Sign in with your identity provider" });
   await expect(link).toHaveCSS("background-color", purple);
@@ -47,7 +47,7 @@ test("the accent colour and the theme last until signing out", async ({ page }) 
   await page.goto("/");
   const menu = page.getByRole("button", { name: "Account menu" });
   // Setup chose this one.
-  await expect(menu.getByText("O", { exact: true })).toHaveCSS("background-color", green);
+  await expect(menu.getByText("O", { exact: true })).toHaveCSS("background-color", orange);
   await expectTheme(page, "light");
 
   await menu.click();

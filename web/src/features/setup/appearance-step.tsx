@@ -1,14 +1,14 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { useMutation as useTask } from "@tanstack/react-query";
-import { Check, Pipette } from "lucide-react";
-import { useRef, useState } from "react";
+import { Check, Plus } from "lucide-react";
+import { useState } from "react";
 
-import { Field, FieldError, FieldHint, Fieldset, FieldsetLegend } from "@/components/ui/field";
-import { controlStyles, Input } from "@/components/ui/input";
+import { ColorPicker } from "@/components/ui/color-picker";
+import { Fieldset, FieldsetLegend } from "@/components/ui/field";
 import { Theme } from "@/gen/holos/preferences/v1/preferences_pb";
 import { SetupStep } from "@/gen/holos/setup/v1/setup_pb";
-import { normalizeHex, visibleColor } from "@/lib/accent";
+import { visibleColor } from "@/lib/accent";
 import { usePreferences } from "@/lib/app-state";
 import { useAppearancePreview } from "@/lib/appearance";
 import { browserTheme } from "@/lib/browser-defaults";
@@ -39,13 +39,6 @@ export function AppearanceStep({ onDone }: { onDone: () => void }) {
   const saved = usePreferences();
   const [theme, setTheme] = useState(() => saved.theme || browserTheme());
   const [accent, setAccent] = useState(saved.accentColor);
-  // What the user types, which is not a colour until it is complete. Undefined
-  // while one of the presets is selected.
-  const [customText, setCustomText] = useState(() =>
-    presets.some(({ hex }) => hex === saved.accentColor) ? undefined : saved.accentColor,
-  );
-  const isInvalid = customText !== undefined && !normalizeHex(customText);
-  const customInput = useRef<HTMLInputElement>(null);
   useAppearancePreview({ theme, accent });
 
   const { mutateAsync: saveAppearance } = useSaveAppearance();
@@ -66,33 +59,10 @@ export function AppearanceStep({ onDone }: { onDone: () => void }) {
       error={save.error}
       submitLabel="Continue"
       pending={save.isPending}
-      onSubmit={() => {
-        if (isInvalid) customInput.current?.focus();
-        else save.mutate();
-      }}
+      onSubmit={() => save.mutate()}
     >
       <ThemeCards value={theme} onValueChange={setTheme} />
-      <div>
-        <Swatches
-          value={customText === undefined ? accent : custom}
-          onValueChange={(value) => {
-            setCustomText(value === custom ? accent : undefined);
-            if (value !== custom) setAccent(value);
-          }}
-        />
-        {customText !== undefined && (
-          <CustomColor
-            ref={customInput}
-            text={customText}
-            accent={accent}
-            isInvalid={isInvalid}
-            onTextChange={(text) => {
-              setCustomText(text);
-              setAccent((current) => normalizeHex(text) ?? current);
-            }}
-          />
-        )}
-      </div>
+      <Swatches value={accent} onValueChange={setAccent} />
     </StepLayout>
   );
 }
@@ -143,109 +113,95 @@ function ThemeCards({ value, onValueChange }: ChoiceProps<Theme>) {
   );
 }
 
-/** The value of the last swatch, which stands for any other colour. */
-const custom = "custom";
+const swatchStyles = {
+  /** Larger than the swatch itself, for the pointer. */
+  target: "group size-9 cursor-pointer p-1 outline-none pointer-coarse:size-11",
+  face: "flex size-full items-center justify-center rounded-full outline-offset-2 outline-ring forced-color-adjust-none group-focus-visible:outline-2",
+};
 
 function Swatches({ value, onValueChange }: ChoiceProps<string>) {
   return (
-    <Fieldset className="gap-2" render={<RadioGroup value={value} onValueChange={onValueChange} />}>
+    <Fieldset className="gap-2">
       <FieldsetLegend>Accent colour</FieldsetLegend>
-      {/* Each target is larger than its swatch, by what the margins take back. */}
+      {/* The margins take back what the targets add around the swatches. */}
       <div className="-mx-1 grid grid-cols-[repeat(5,auto)] justify-between gap-y-2 not-pointer-coarse:-my-1 sm:grid-cols-[repeat(9,auto)]">
-        {presets.map(({ name, hex }) => (
-          <Swatch
-            key={hex}
-            value={hex}
-            name={name}
-            style={{
-              backgroundColor: visibleColor(hex),
-              color: visibleColor(hex, "primaryForeground"),
-            }}
-          />
-        ))}
-        <Swatch
-          value={custom}
-          name="Custom colour"
-          className="border border-input text-muted-foreground group-hover:text-foreground group-data-checked:border-0 group-data-checked:bg-primary group-data-checked:text-primary-foreground"
+        <RadioGroup
+          value={value}
+          onValueChange={onValueChange}
+          aria-label="Presets"
+          // The legend names the whole fieldset, and would name this as well.
+          aria-labelledby={undefined}
+          className="contents"
         >
-          <Pipette aria-hidden className="size-4 group-data-checked:hidden" />
-        </Swatch>
+          {presets.map(({ name, hex }) => (
+            <Radio.Root
+              key={hex}
+              value={hex}
+              aria-label={name}
+              title={name}
+              className={swatchStyles.target}
+            >
+              <span
+                className={swatchStyles.face}
+                style={{
+                  backgroundColor: visibleColor(hex),
+                  color: visibleColor(hex, "primaryForeground"),
+                }}
+              >
+                <Radio.Indicator>
+                  <Check aria-hidden className="size-4" strokeWidth={2.5} />
+                </Radio.Indicator>
+              </span>
+            </Radio.Root>
+          ))}
+        </RadioGroup>
+        <CustomSwatch value={value} onValueChange={onValueChange} />
       </div>
     </Fieldset>
   );
 }
 
-interface SwatchProps extends React.ComponentProps<"span"> {
-  value: string;
-  name: string;
-}
+const rainbow =
+  "conic-gradient(oklch(0.66 0.21 25), oklch(0.69 0.15 70), oklch(0.68 0.16 140), oklch(0.66 0.13 210), oklch(0.6 0.19 265), oklch(0.62 0.23 325), oklch(0.66 0.21 25))";
 
-function Swatch({ value, name, className, children, ...props }: SwatchProps) {
+/**
+ * Stands for every colour that is not a preset. It opens a popup, which a radio
+ * button must not do when the arrow keys reach it, so it is a button next to them.
+ */
+function CustomSwatch({ value, onValueChange }: ChoiceProps<string>) {
+  const isSelected = !presets.some(({ hex }) => hex === value);
   return (
-    <Radio.Root
+    <ColorPicker
       value={value}
-      aria-label={name}
-      title={name}
-      className="group size-9 cursor-pointer p-1 outline-none pointer-coarse:size-11"
-    >
-      <span
-        className={cn(
-          "flex size-full items-center justify-center rounded-full outline-offset-2 outline-ring forced-color-adjust-none group-focus-visible:outline-2",
-          className,
-        )}
-        {...props}
-      >
-        {children}
-        <Radio.Indicator>
-          <Check aria-hidden className="size-4" strokeWidth={2.5} />
-        </Radio.Indicator>
-      </span>
-    </Radio.Root>
-  );
-}
-
-interface CustomColorProps {
-  ref: React.Ref<HTMLInputElement>;
-  text: string;
-  /** The last text that was a colour. */
-  accent: string;
-  isInvalid: boolean;
-  onTextChange: (text: string) => void;
-}
-
-function CustomColor({ ref, text, accent, isInvalid, onTextChange }: CustomColorProps) {
-  return (
-    <Field invalid={isInvalid} className="mt-3">
-      <div className="flex gap-2">
-        <input
-          type="color"
-          aria-label="Pick a colour"
-          value={accent}
-          onChange={(event) => onTextChange(event.currentTarget.value)}
-          className={cn(
-            controlStyles,
-            "max-w-control shrink-0 cursor-pointer p-0 focus-visible:outline-offset-0",
-            "[&::-moz-color-swatch]:rounded-[calc(var(--radius-md)-1px)] [&::-moz-color-swatch]:border-0",
-            "[&::-webkit-color-swatch]:rounded-[calc(var(--radius-md)-1px)] [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0",
-          )}
-        />
-        <Input
-          ref={ref}
-          aria-label="Hex colour"
-          value={text}
-          onValueChange={onTextChange}
-          onBlur={() => !isInvalid && onTextChange(accent)}
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          className="tabular-nums"
-        />
-      </div>
-      {isInvalid ? (
-        <FieldError>Enter a colour such as #7c3aed.</FieldError>
-      ) : (
-        <FieldHint>Holos adjusts it where needed to keep text easy to read.</FieldHint>
-      )}
-    </Field>
+      onValueChange={onValueChange}
+      trigger={
+        <button
+          type="button"
+          aria-label={isSelected ? `Custom colour, ${value}, selected` : "Custom colour"}
+          title="Custom colour"
+          className={swatchStyles.target}
+        >
+          {/* The ring stays around the chosen colour, which shows that it can be edited. */}
+          <span
+            className={cn(swatchStyles.face, "p-[0.1875rem]")}
+            style={{ backgroundImage: rainbow }}
+          >
+            <span className="flex size-full rounded-full bg-background p-[0.125rem]">
+              {isSelected ? (
+                <span className="flex size-full items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Check aria-hidden className="size-3" strokeWidth={3} />
+                </span>
+              ) : (
+                <Plus
+                  aria-hidden
+                  className="m-auto size-3.5 text-muted-foreground group-hover:text-foreground"
+                  strokeWidth={2.5}
+                />
+              )}
+            </span>
+          </span>
+        </button>
+      }
+    />
   );
 }

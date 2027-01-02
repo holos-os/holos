@@ -127,6 +127,9 @@ function startSetup() {
   return saved;
 }
 
+/** Its name says whether it is selected, because a button cannot be checked. */
+const customColour = () => screen.getByRole("button", { name: /^Custom colour/ });
+
 const isChecked = (name: string) =>
   screen.getByRole("radio", { name }).getAttribute("aria-checked") === "true";
 
@@ -141,11 +144,16 @@ test("setup goes from the appearance to the dashboard", async () => {
 
   await user.click(await screen.findByRole("radio", { name: "Dark" }));
   expect(classList.contains("dark")).toBe(true);
-  await user.click(screen.getByRole("radio", { name: "Custom colour" }));
-  const colour = screen.getByLabelText("Hex colour");
+  await user.click(customColour());
+  const colour = await screen.findByLabelText("Hex colour");
   await user.clear(colour);
   await user.type(colour, "#16A34A");
   expect(style.getPropertyValue("--primary")).toContain("#16a34a");
+  // Enter closes the popup, and does not submit the step.
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(document.activeElement).toBe(customColour());
+  expect(saved).toEqual([]);
   await continueTo("Set your preferences");
   // One call saves both.
   expect(saved).toEqual([{ theme: Theme.DARK, accentColor: "#16a34a" }]);
@@ -196,30 +204,75 @@ test("a colour that is not a preset is shown as the custom one", async () => {
       getAppState: () => ({ ...state, viewer: { ...state.viewer, preferences } }),
     });
   });
-  const colour = await screen.findByLabelText<HTMLInputElement>("Hex colour");
-  expect(colour.value).toBe("#facc15");
-  expect(isChecked("Custom colour")).toBe(true);
+  await screen.findByRole("button", { name: "Custom colour, #facc15, selected" });
+  expect(screen.getAllByRole("radio", { checked: true })).toHaveLength(1);
   expect(isChecked("Dark")).toBe(true);
 
   await userEvent.click(screen.getByRole("radio", { name: "Blue" }));
-  expect(screen.queryByLabelText("Hex colour")).toBeNull();
-  // Going back to a custom colour starts from the one in use.
-  await userEvent.click(screen.getByRole("radio", { name: "Custom colour" }));
-  expect(screen.getByLabelText<HTMLInputElement>("Hex colour").value).toBe("#0369a1");
+  expect(screen.getByRole("button", { name: "Custom colour" })).toBeTruthy();
+  // The popup starts from the colour in use, and looking at it changes nothing.
+  await userEvent.click(customColour());
+  const colour = await screen.findByLabelText<HTMLInputElement>("Hex colour");
+  expect(colour.value).toBe("#0369a1");
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(isChecked("Blue")).toBe(true);
+  expect(style.getPropertyValue("--primary")).toContain("#0369a1");
 });
 
 test("something that is not a colour is neither shown nor saved", async () => {
   const saved = startSetup();
-  await userEvent.click(await screen.findByRole("radio", { name: "Custom colour" }));
-  const colour = screen.getByLabelText("Hex colour");
+  await screen.findByRole("radio", { name: "Purple" });
+  await userEvent.click(customColour());
+  const colour = await screen.findByLabelText<HTMLInputElement>("Hex colour");
   await userEvent.clear(colour);
-  await userEvent.type(colour, "purple");
+  await userEvent.type(colour, "#16a34a0");
   expect(screen.getByText("Enter a colour such as #7c3aed.")).toBeTruthy();
-  expect(style.getPropertyValue("--primary")).toContain("#7c3aed");
+  expect(colour.getAttribute("aria-invalid")).toBe("true");
+  expect(style.getPropertyValue("--primary")).toContain("#16a34a");
 
-  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-  expect(document.activeElement).toBe(colour);
-  expect(saved).toEqual([]);
+  // Leaving the field brings the last colour back.
+  await userEvent.tab({ shift: true });
+  expect(colour.value).toBe("#16a34a");
+  await userEvent.type(colour, "0");
+  await continueTo("Set your preferences");
+  expect(saved).toEqual([{ theme: Theme.LIGHT, accentColor: "#16a34a" }]);
+});
+
+test("the colour popup works with the keyboard", async () => {
+  startSetup();
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("radio", { name: "Pink" }));
+  // The arrow keys stay among the presets.
+  await user.keyboard("{ArrowRight}");
+  expect(isChecked("Purple")).toBe(true);
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  await user.tab();
+  expect(document.activeElement).toBe(customColour());
+  await user.keyboard("{Enter}");
+  const saturation = await screen.findByLabelText("Saturation");
+  await waitFor(() => expect(document.activeElement).toBe(saturation));
+  const brightness = screen.getByLabelText("Brightness");
+  const hue = screen.getByLabelText("Hue");
+  const values = () =>
+    [saturation, brightness, hue].map((slider) => slider.getAttribute("aria-valuetext"));
+  expect(values()).toEqual(["76%", "93%", "262°"]);
+
+  await user.keyboard("{ArrowLeft}{Shift>}{ArrowDown}{/Shift}");
+  expect(values()).toEqual(["75%", "83%", "262°"]);
+  expect(document.activeElement).toBe(brightness);
+  // A grey has no hue of its own, and must not lose the one that was chosen.
+  await user.keyboard("{Home}");
+  expect(values()).toEqual(["0%", "83%", "262°"]);
+  expect(screen.getByLabelText<HTMLInputElement>("Hex colour").value).toBe("#d4d4d4");
+  await user.tab();
+  expect(document.activeElement).toBe(hue);
+  await user.keyboard("{ArrowRight}{Shift>}{ArrowRight}{/Shift}");
+  expect(values()).toEqual(["0%", "83%", "273°"]);
+  await user.tab({ shift: true });
+  await user.keyboard("{End}");
+  expect(values()).toEqual(["100%", "83%", "273°"]);
 });
 
 test("setup resumes at the server's step and shows its errors", async () => {

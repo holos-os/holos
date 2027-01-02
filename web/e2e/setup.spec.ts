@@ -75,16 +75,42 @@ test("setup can be interrupted and finished in another browser", async ({ page, 
     await expectTheme(page, "light");
     await page.keyboard.press("Tab");
     await page.keyboard.press("ArrowLeft");
-    await expect(page.getByRole("radio", { name: "Custom colour" })).toBeChecked();
-    await page.getByLabel("Hex colour").fill("#ffff00");
-    for (const theme of ["Light", "Dark"]) {
+    await expect(page.getByRole("radio", { name: "Pink" })).toBeChecked();
+
+    // The popup stays open while the pointer drags, wherever that ends.
+    const customColour = page.getByRole("button", { name: "Custom colour" });
+    const popup = page.getByRole("dialog", { name: "Choose a colour" });
+    const hex = popup.getByLabel("Hex colour");
+    await page.keyboard.press("Tab");
+    await expect(customColour).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(popup.getByLabel("Saturation")).toBeFocused();
+    await expect(hex).toHaveValue("#be185d");
+    await popup.getByLabel("Saturation").hover({ force: true });
+    await page.mouse.down();
+    await page.mouse.move(0, 0, { steps: 5 });
+    await expect(hex).toHaveValue("#ffffff");
+    await page.mouse.move(page.viewportSize()!.width - 1, 0, { steps: 5 });
+    await page.mouse.up();
+    await expect(hex).toHaveValue("#ff006a");
+
+    await hex.fill("#ffff00");
+    for (const theme of ["light", "dark"] as const) {
+      await page.keyboard.press("Escape");
+      await expect(popup).toBeHidden();
+      await expect(customColour).toBeFocused();
       await page.getByRole("radio", { name: theme }).click();
+      await expectTheme(page, theme);
+      await expectAccessible(page);
+      await customColour.click();
+      await expect(hex).toHaveValue("#ffff00");
       await expectAccessible(page);
     }
+    await hex.fill("#C2410C");
+    await hex.press("Enter");
+    await expect(popup).toBeHidden();
+    await expect(customColour).toHaveAccessibleName("Custom colour, #c2410c, selected");
 
-    await page.getByRole("radio", { name: "Green" }).click();
-    await expect(page.getByLabel("Hex colour")).toBeHidden();
-    await expectAccessible(page);
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("heading", { name: "Set your preferences" })).toBeVisible();
     await expectTheme(page, "dark");
@@ -104,7 +130,9 @@ test("setup can be interrupted and finished in another browser", async ({ page, 
     // Going back shows what the first browser saved.
     await other.getByRole("button", { name: "Back" }).click();
     await expect(other.getByRole("radio", { name: "Dark" })).toBeChecked();
-    await expect(other.getByRole("radio", { name: "Green" })).toBeChecked();
+    await expect(
+      other.getByRole("button", { name: "Custom colour, #c2410c, selected" }),
+    ).toBeVisible();
     await other.getByRole("button", { name: "Continue" }).click();
     await expect(other.getByRole("heading", { name: "Set your preferences" })).toBeVisible();
   });
