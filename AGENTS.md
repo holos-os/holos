@@ -70,7 +70,7 @@ Never edit generated code. It is committed, and `task check` fails when it is st
 5. Write the handler in `internal/transport/rpc/<area>.go`. It translates messages and calls the service.
 6. Register the handler in `rpc.NewServer` and add the constructors to `internal/app/app.go`.
 
-`GetAppState` is a complete example, from `proto/holos/app/v1/app.proto` to `internal/pgdb/instance.go`.
+`GetAppState` is a complete example, from `proto/holos/app/v1/app.proto` to `internal/pgdb/setup.go`.
 
 ## Permissions
 
@@ -121,8 +121,9 @@ Queries take the current time as an argument, so that tests can choose it. Domai
 - Pages that need a session live in `web/src/routes/_app/` and render a `Page`, which sets the heading, width and browser title. Navigating moves focus to its `h1`.
 - List a new module in `web/src/lib/modules.ts`, and set `available` once it works.
 - Put what an RPC returned into the app state with `useUpdateAppState`, and await it. The theme, the accent, redirects and the end of a session all follow from it.
-- To show a change before it is saved, read it from the pending mutation, as `useTheme` does. The app state holds only what the server has accepted, so a failure needs no undoing.
+- To show a change before it is saved, read it from the pending mutation, as `useAppearance` does. The app state holds only what the server has accepted, so a failure needs no undoing.
 - The server owns `/api`, `/auth`, `/healthz` and `/readyz`. Every other path is a page.
+- The theme and the accent belong to the user and are saved with `useSaveAppearance`. Without a session, pages use the default accent and the system's theme. `useSignOut` removes what the browser remembers.
 - The content security policy allows only same-origin resources and no inline scripts. Vite does not apply it, so check with `task build`. `web/public/theme.js` is a file of its own for that reason: it applies the remembered theme before the first paint.
 
 ### Design
