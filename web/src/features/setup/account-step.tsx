@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 import { SignInProblem } from "@/components/sign-in-problem";
-import { Field, FieldError, FieldHint, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SetupService } from "@/gen/holos/setup/v1/setup_pb";
 import { appStateKey } from "@/lib/query-client";
@@ -39,7 +39,13 @@ export function AccountStep({ signInError }: { signInError?: string }) {
     <StepLayout
       step="Account"
       title="Set up Holos"
-      description="Enter the bootstrap token, then sign in with your identity provider. The account you use becomes the administrator of this instance."
+      description={
+        <>
+          Enter the value of{" "}
+          <code className="wrap-anywhere text-foreground">HOLOS_BOOTSTRAP_TOKEN</code> from your
+          environment. The first account to sign in becomes the administrator.
+        </>
+      }
       error={problem ? undefined : error}
       submitLabel="Continue to sign in"
       // The button stays busy until the browser has left the page.
@@ -57,10 +63,20 @@ export function AccountStep({ signInError }: { signInError?: string }) {
       <SignInProblem code={signInError} />
       <Field invalid={problem !== ""}>
         <FieldLabel>Bootstrap token</FieldLabel>
+        {/* Password managers would offer to fill in or save a password field, so this is
+            a text field that is only masked like one. */}
         <Input
           ref={input}
-          type="password"
+          type="text"
+          className="[-webkit-text-security:disc]"
           autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          data-1p-ignore
+          data-bwignore
+          data-lpignore="true"
+          data-form-type="other"
           value={token}
           onValueChange={(value) => {
             setToken(value);
@@ -68,10 +84,6 @@ export function AccountStep({ signInError }: { signInError?: string }) {
           }}
         />
         <FieldError>{problem}</FieldError>
-        <FieldHint>
-          The value of <code className="wrap-anywhere">HOLOS_BOOTSTRAP_TOKEN</code> in the server's
-          environment.
-        </FieldHint>
       </Field>
     </StepLayout>
   );

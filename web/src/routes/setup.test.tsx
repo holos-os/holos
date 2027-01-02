@@ -45,7 +45,12 @@ test("the bootstrap token leads to the identity provider", async () => {
     service(AppService, { getAppState: () => appStates.newInstance });
     service(SetupService, { beginSetup });
   });
-  const input = await screen.findByLabelText("Bootstrap token");
+  const input = await screen.findByLabelText<HTMLInputElement>("Bootstrap token");
+  // Password managers would offer to save a password.
+  expect(input.type).toBe("text");
+  expect(screen.getByText(/^Enter the value of/).textContent).toBe(
+    "Enter the value of HOLOS_BOOTSTRAP_TOKEN from your environment. The first account to sign in becomes the administrator.",
+  );
   const user = userEvent.setup();
 
   await user.type(input, "{Enter}");

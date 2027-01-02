@@ -15,7 +15,7 @@ const steps = ["Account", "Appearance", "Preferences", "Finish"] as const;
 interface StepLayoutProps {
   step: (typeof steps)[number];
   title: string;
-  description: string;
+  description: ReactNode;
   children?: ReactNode;
   /** What went wrong when the step was submitted. */
   error?: unknown;

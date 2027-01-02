@@ -24,6 +24,7 @@ test("a wrong bootstrap token is refused", async ({ page, context, consoleErrors
   await expect(page).toHaveURL("/setup");
   const token = page.getByLabel("Bootstrap token");
   await token.fill("x".repeat(bootstrapToken.length));
+  await expect(token).toHaveCSS("-webkit-text-security", "disc");
   await page.getByRole("button", { name: "Continue to sign in" }).click();
 
   await expect(page.getByRole("alert")).toHaveText("That bootstrap token is not correct.");
