@@ -28,19 +28,6 @@ const otherNames: Record<string, string> = {
   VA: "Holy See",
 };
 
-// Browsers still list some zones under a former spelling.
-const renamedZones: Record<string, string> = {
-  "America/Godthab": "America/Nuuk",
-  "Asia/Calcutta": "Asia/Kolkata",
-  "Asia/Katmandu": "Asia/Kathmandu",
-  "Asia/Rangoon": "Asia/Yangon",
-  "Asia/Saigon": "Asia/Ho_Chi_Minh",
-  "Atlantic/Faeroe": "Atlantic/Faroe",
-  "Europe/Kiev": "Europe/Kyiv",
-  // What Chromium says when it cannot tell.
-  "Etc/Unknown": "UTC",
-};
-
 export function countryOptions(): Option[] {
   const names = new Intl.DisplayNames("en-GB", { type: "region" });
   return countryCodes
@@ -52,55 +39,4 @@ export function countryOptions(): Option[] {
       keywords: `${code} ${otherNames[code] ?? ""}`,
     }))
     .toSorted((a, b) => a.label.localeCompare(b.label, "en-GB"));
-}
-
-/** The only country that uses a time zone. Nothing if several do, or none. */
-export function countryOf(timeZone: string): string | undefined {
-  const countries = countryCodes
-    .split(" ")
-    .filter((code) => timeZonesOf(code).map(currentZoneName).includes(timeZone));
-  return countries.length === 1 ? countries[0] : undefined;
-}
-
-/** Empty for codes that are no country, and in browsers that do not know. */
-export function timeZonesOf(country: string): string[] {
-  if (!countryCodes.split(" ").includes(country)) return [];
-  // Newer than the types, and a property in older browsers.
-  const locale = new Intl.Locale("und", { region: country }) as Intl.Locale & {
-    getTimeZones?: () => string[];
-    timeZones?: string[];
-  };
-  return locale.getTimeZones?.() ?? locale.timeZones ?? [];
-}
-
-/**
- * Every time zone, with its offset at the given moment. Browsers leave some out,
- * such as Etc/GMT+5, so the current one is added if it is missing.
- */
-export function timeZoneOptions(now: Date, current: string): Option[] {
-  const zones = new Set(["UTC", ...Intl.supportedValuesOf("timeZone")]);
-  if (![...zones].map(currentZoneName).includes(current)) zones.add(current);
-  return [...zones]
-    .map((zone) => {
-      const value = currentZoneName(zone);
-      return {
-        value,
-        label: value.replaceAll("_", " "),
-        detail: offset(value, now),
-        keywords: zone,
-      };
-    })
-    .toSorted((a, b) => a.label.localeCompare(b.label, "en-GB"));
-}
-
-export function currentZoneName(zone: string): string {
-  return renamedZones[zone] ?? zone;
-}
-
-function offset(timeZone: string, now: Date): string {
-  const name = new Intl.DateTimeFormat("en-GB", { timeZone, timeZoneName: "longOffset" })
-    .formatToParts(now)
-    .find((part) => part.type === "timeZoneName")?.value;
-  // "GMT+01:00", or only "GMT".
-  return (name ?? "").replace("GMT", "UTC");
 }

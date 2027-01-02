@@ -209,6 +209,9 @@ importers:
       '@tanstack/react-router':
         specifier: 1.172.1
         version: 1.172.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@vvo/tzdb':
+        specifier: 6.212.0
+        version: 6.212.0
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -1254,6 +1257,9 @@ packages:
 
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
+
+  '@vvo/tzdb@6.212.0':
+    resolution: {integrity: sha512-qlDbksedLnOe9oszYIBM6ot7Rycb5xQ+aRhMVIlR2i37JRscSa3dFcldVtCScwaKFCxaYoZw3V7lAd6ERI7KhQ==}
 
   ajv-formats@2.1.1:
     resolution: {integrity: sha512-Wx0Kx52hxE7C18hkMEggYlEifqWZtYaRgouJor+WMdPnQyEK13vgEWyVNup7SoeeoLMsr4kf5h6dOW11I15MUA==}
@@ -3487,6 +3493,8 @@ snapshots:
       vite: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)
 
   '@vitest/spy@5.1.2': {}
+
+  '@vvo/tzdb@6.212.0': {}
 
   ajv-formats@2.1.1:
     dependencies:

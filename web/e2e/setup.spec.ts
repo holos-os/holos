@@ -162,11 +162,11 @@ test("setup can be interrupted and finished in another browser", async ({ page, 
     await expect(country.locator("img")).not.toHaveJSProperty("naturalWidth", 0);
 
     const timeZone = other.getByRole("combobox", { name: "Time zone" });
-    await expect(timeZone).toHaveText("Europe/London");
+    await expect(timeZone).toContainText("London");
     await timeZone.click();
     await other.keyboard.type("auckl");
-    await other.getByRole("option", { name: "Pacific/Auckland" }).click();
-    await expect(timeZone).toHaveText("Pacific/Auckland");
+    await other.getByRole("option", { name: "Auckland" }).click();
+    await expect(timeZone).toContainText("Auckland");
     await other.getByLabel("Date format").click();
     await other.getByRole("option", { name: "31.12.2027" }).click();
     await expect(other.getByLabel("Date format")).toHaveText("31.12.2027");

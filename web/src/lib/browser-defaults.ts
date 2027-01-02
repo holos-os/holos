@@ -1,5 +1,5 @@
 import { DateFormat, Theme, TimeFormat } from "@/gen/holos/preferences/v1/preferences_pb";
-import { countryOf, currentZoneName, timeZonesOf } from "@/lib/regions";
+import { countryOf } from "@/lib/time-zones";
 
 /** The theme that the operating system uses. */
 export function browserTheme(): Theme {
@@ -8,9 +8,11 @@ export function browserTheme(): Theme {
 
 /** What the browser suggests for the preferences of somebody who has none yet. */
 export function browserDefaults(language: string = navigator.language) {
-  const timeZone = currentZoneName(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const timeZone = browserTimeZone();
   return {
-    country: guessCountry(language, timeZone),
+    // The language often says en-US far away from the United States, so only the
+    // time zone counts.
+    country: countryOf(timeZone) ?? "",
     timeZone,
     dateFormat: guessDateFormat(language),
     timeFormat: uses12Hours(language)
@@ -19,14 +21,10 @@ export function browserDefaults(language: string = navigator.language) {
   };
 }
 
-/**
- * The language often says en-US far away from the United States, so the time
- * zone has the last word. Empty if it does not settle the matter.
- */
-export function guessCountry(language: string, timeZone: string): string {
-  const region = new Intl.Locale(language).region ?? "";
-  if (timeZonesOf(region).map(currentZoneName).includes(timeZone)) return region;
-  return countryOf(timeZone) ?? "";
+function browserTimeZone(): string {
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  // What Chromium says when it cannot tell, and when the system uses GMT.
+  return ["Etc/Unknown", "+00:00"].includes(timeZone) ? "UTC" : timeZone;
 }
 
 export function guessDateFormat(language: string): DateFormat {

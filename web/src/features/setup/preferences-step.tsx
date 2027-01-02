@@ -24,7 +24,8 @@ import { SetupStep } from "@/gen/holos/setup/v1/setup_pb";
 import { usePreferences, useUpdatePreferences } from "@/lib/app-state";
 import { browserDefaults } from "@/lib/browser-defaults";
 import { formatDate } from "@/lib/datetime";
-import { countryOptions, timeZoneOptions } from "@/lib/regions";
+import { countryOptions } from "@/lib/regions";
+import { timeZoneOptions } from "@/lib/time-zones";
 
 import { StepLayout } from "./step-layout";
 import { useCompleteStep } from "./use-complete-step";
@@ -103,7 +104,9 @@ export function PreferencesStep({ onDone, onBack }: { onDone: () => void; onBack
           emptyText="No country matches."
         />
         <FieldError>{countryMissing && "Choose your country."}</FieldError>
-        <FieldHint>Used as the default country code for phone numbers.</FieldHint>
+        <FieldHint>
+          Your country is used to set regional defaults, such as phone number country codes.
+        </FieldHint>
       </Field>
       <Field>
         <FieldLabel>Time zone</FieldLabel>
@@ -112,7 +115,7 @@ export function PreferencesStep({ onDone, onBack }: { onDone: () => void; onBack
           value={values.timeZone}
           onValueChange={(timeZone) => set({ timeZone })}
           placeholder="Choose a time zone"
-          searchLabel="Search cities"
+          searchLabel="Search cities or countries"
           emptyText="No time zone matches. Try the nearest large city."
         />
       </Field>

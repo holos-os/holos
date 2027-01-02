@@ -315,6 +315,45 @@ test("typing in a list searches it, whatever is chosen", async () => {
   expect(screen.getByRole("heading", { name: "Set your preferences" })).toBeTruthy();
 });
 
+test("a time zone that shares an option is saved as it is until another is chosen", async () => {
+  const { viewer, ...state } = appStates.settingUp(SetupStep.PREFERENCES);
+  const preferences = {
+    ...viewer.preferences,
+    country: "US",
+    timeZone: "America/North_Dakota/Beulah",
+  };
+  const saved: unknown[] = [];
+  renderApp("/", ({ service }) => {
+    service(AppService, { getAppState: () => ({ ...state, viewer: { ...viewer, preferences } }) });
+    service(PreferencesService, {
+      updatePreferences: ({ timeZone }) => {
+        saved.push(timeZone);
+        throw new ConnectError("Not now.", Code.Unavailable);
+      },
+    });
+  });
+  const user = userEvent.setup();
+  const timeZone = await screen.findByLabelText("Time zone");
+  expect(timeZone.textContent).toContain("Chicago");
+  const submit = screen.getByRole("button", { name: "Continue" });
+  await user.click(submit);
+  await waitFor(() => expect(saved).toEqual(["America/North_Dakota/Beulah"]));
+
+  // Another choice replaces it, and choosing its row again brings it back.
+  const choose = async (search: string, city: string) => {
+    await user.click(timeZone);
+    await user.keyboard(search);
+    await user.click(await screen.findByRole("option", { name: new RegExp(city) }));
+    await closed();
+    expect(timeZone.textContent).toContain(city);
+    await user.click(submit);
+  };
+  await choose("denver", "Denver");
+  await waitFor(() => expect(saved.slice(1)).toEqual(["America/Denver"]));
+  await choose("dakota", "Chicago");
+  await waitFor(() => expect(saved.slice(2)).toEqual(["America/North_Dakota/Beulah"]));
+});
+
 test("setup resumes at the server's step and shows its errors", async () => {
   renderApp("/", ({ service }) => {
     service(AppService, { getAppState: () => appStates.settingUp(SetupStep.FINISH) });

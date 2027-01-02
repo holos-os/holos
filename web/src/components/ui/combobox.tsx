@@ -64,10 +64,7 @@ function Combobox({
         )}
       >
         {chosen ? (
-          <>
-            <OptionImage option={chosen} />
-            <span className="truncate">{chosen.label}</span>
-          </>
+          <OptionContent option={chosen} labelClassName="truncate" />
         ) : (
           <span className="truncate text-muted-foreground">{placeholder}</span>
         )}
@@ -103,13 +100,7 @@ function Combobox({
             <ComboboxPrimitive.List className="min-h-0 scroll-py-1 overflow-y-auto overscroll-contain p-1 outline-none data-empty:p-0">
               {(item: Option) => (
                 <ComboboxPrimitive.Item key={item.value} value={item} className={popupItemStyles}>
-                  <OptionImage option={item} />
-                  <span className="min-w-0">{item.label}</span>
-                  {item.detail && (
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {item.detail}
-                    </span>
-                  )}
+                  <OptionContent option={item} labelClassName="min-w-0" />
                   <ComboboxPrimitive.ItemIndicator className="ml-auto text-primary-text">
                     <Check aria-hidden />
                   </ComboboxPrimitive.ItemIndicator>
@@ -123,16 +114,29 @@ function Combobox({
   );
 }
 
-function OptionImage({ option }: { option: Option }) {
-  if (!option.image) return null;
+function OptionContent({ option, labelClassName }: { option: Option; labelClassName: string }) {
+  const { lead, image, label, detail } = option;
   return (
-    <img
-      src={option.image}
-      alt=""
-      loading="lazy"
-      // The edge shows where a white or a black flag ends.
-      className="h-3.5 w-5.25 shrink-0 rounded-[0.125rem] outline -outline-offset-1 outline-foreground/20"
-    />
+    <>
+      {lead && (
+        <span className="min-w-16 shrink-0 text-xs text-muted-foreground tabular-nums">
+          {lead}
+        </span>
+      )}
+      {image && (
+        <img
+          src={image}
+          alt=""
+          loading="lazy"
+          // The edge shows where a white or a black flag ends.
+          className="h-3.5 w-5.25 shrink-0 rounded-[0.125rem] outline -outline-offset-1 outline-foreground/20"
+        />
+      )}
+      <span className={labelClassName}>{label}</span>
+      {detail && (
+        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{detail}</span>
+      )}
+    </>
   );
 }
 
